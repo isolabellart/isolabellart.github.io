@@ -47,6 +47,7 @@ export interface GroupRoom {
   messages: GroupMessage[]
   unreadCount: number
   lastSeenId: string | null
+  lastSeenAt: number
   loading: boolean
   error: string | null
   lastMessageAt: number
@@ -65,6 +66,7 @@ interface PersistedGroup {
   admins: GroupAdmin[]
   members: string[]
   lastSeenId: string | null
+  lastSeenAt: number
 }
 
 const MAX_MESSAGES_PER_GROUP = 120
@@ -103,6 +105,7 @@ function persistRooms(rooms: Record<string, GroupRoom>) {
     admins: room.admins,
     members: room.members,
     lastSeenId: room.lastSeenId,
+    lastSeenAt: room.lastSeenAt,
   }))
   try {
     localStorage.setItem(storageKey(ownerPubkey), JSON.stringify(snapshot))
@@ -121,6 +124,7 @@ function makeRoom(relayUrl: string, groupId: string, persisted?: Partial<Persist
     messages: [],
     unreadCount: 0,
     lastSeenId: persisted?.lastSeenId ?? null,
+    lastSeenAt: persisted?.lastSeenAt ?? 0,
     loading: true,
     error: null,
     lastMessageAt: 0,
@@ -342,7 +346,8 @@ export const useGroupStore = create<GroupState>((set, get) => ({
           .slice(-MAX_MESSAGES_PER_GROUP)
         const isIncoming = event.pubkey.toLowerCase() !== useAuthStore.getState().pubkey?.toLowerCase()
         const isActive = get().activeGroupKey === key
-        const unreadCount = isIncoming && !isActive ? current.unreadCount + 1 : current.unreadCount
+        const isNewSinceRead = incoming.createdAt > current.lastSeenAt || (incoming.createdAt === current.lastSeenAt && incoming.id !== current.lastSeenId)
+        const unreadCount = isIncoming && !isActive && isNewSinceRead ? current.unreadCount + 1 : current.unreadCount
         const rooms = {
           ...get().rooms,
           [key]: { ...current, messages, unreadCount, lastMessageAt: Math.max(current.lastMessageAt, incoming.createdAt), error: null },
@@ -432,14 +437,19 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     const relay = sanitizeRelayUrl(relayUrl)
     if (!relay) throw new Error('Invalid Nostr group relay URL.')
     const key = groupKey(relay, groupId)
-    get().subscribeGroup(relay, groupId)
-    const room = get().rooms[key]
-    if (room?.metadata?.isClosed && !inviteCode) {
+    const metadataEvents = await nostrPool.query([relay], {
+      kinds: [NIP29.GROUP_METADATA],
+      '#d': [groupId],
+      limit: 1,
+    }, 5000)
+    const metadata = metadataEvents.map(parseGroupMetadata).find(Boolean) ?? get().rooms[key]?.metadata ?? null
+    if (metadata?.isClosed && !inviteCode) {
       throw new Error('This group is closed. An invite code is required.')
     }
+    get().subscribeGroup(relay, groupId)
     const event = buildJoinTemplate(groupId, inviteCode)
     await signAndPublish(relay, event)
-    await get().addGroup(relay, groupId, room?.metadata?.name ?? undefined)
+    await get().addGroup(relay, groupId, metadata?.name ?? undefined)
   },
 
   createGroup: async (relayUrl, params) => {
@@ -491,7 +501,8 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     const key = groupKey(relayUrl, groupId)
     const current = get().rooms[key]
     if (!current) return
-    const rooms = { ...get().rooms, [key]: { ...current, unreadCount: 0, lastSeenId: current.messages.at(-1)?.id ?? current.lastSeenId } }
+    const lastMessage = current.messages.at(-1)
+    const rooms = { ...get().rooms, [key]: { ...current, unreadCount: 0, lastSeenId: lastMessage?.id ?? current.lastSeenId, lastSeenAt: Math.max(current.lastSeenAt, lastMessage?.createdAt ?? 0) } }
     set({ rooms })
     persistRooms(rooms)
   },
@@ -526,6 +537,14 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     const relay = sanitizeRelayUrl(relayUrl)
     if (!relay) throw new Error('Invalid group relay URL.')
     await signAndPublish(relay, buildMetadataTemplate(groupId, metadata))
+    const key = groupKey(relay, groupId)
+    const current = get().rooms[key]
+    if (current?.metadata) {
+      const updated = { ...current, metadata: { ...current.metadata, ...metadata } }
+      const rooms = { ...get().rooms, [key]: updated }
+      set({ rooms })
+      persistRooms(rooms)
+    }
   },
 
   inviteMember: async (relayUrl, groupId, pubkey, roles = []) => {

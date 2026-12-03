@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import type { Event } from 'nostr-tools/pure'
+import {
+  NIP29,
+  buildChatMessageTemplate,
+  buildInviteTemplate,
+  buildJoinTemplate,
+  buildMetadataTemplate,
+  buildPutUserTemplate,
+  buildRemoveUserTemplate,
+  buildSimpleGroupsTags,
+  groupKey,
+  makeInviteLink,
+  parseGroupAdmins,
+  parseGroupIdentifier,
+  parseGroupMembers,
+  parseGroupMetadata,
+  parseSimpleGroups,
+  randomGroupId,
+  randomInviteCode,
+} from './nip29'
+
+const pubkey = 'a'.repeat(64)
+
+function event(kind: number, tags: string[][], content = ''): Event {
+  return {
+    id: 'b'.repeat(64),
+    pubkey,
+    created_at: 1_700_000_000,
+    kind,
+    tags,
+    content,
+    sig: 'c'.repeat(128),
+  }
+}
+
+describe('NIP-29 group protocol helpers', () => {
+  it('parses relay and group identifiers with an optional invite code', () => {
+    expect(parseGroupIdentifier("groups.example.com'atelier")).toEqual({
+      relayUrl: 'wss://groups.example.com',
+      groupId: 'atelier',
+    })
+    expect(parseGroupIdentifier("wss://groups.example.com'atelier?code=once-123")).toEqual({
+      relayUrl: 'wss://groups.example.com',
+      groupId: 'atelier',
+      inviteCode: 'once-123',
+    })
+    expect(parseGroupIdentifier('not-a-group-link')).toBeNull()
+    expect(parseGroupIdentifier("javascript:alert(1)'group")).toBeNull()
+  })
+
+  it('normalizes room keys and builds invite links safely', () => {
+    expect(groupKey('wss://groups.example.com/', 'atelier')).toBe('wss://groups.example.com|atelier')
+    expect(makeInviteLink('wss://groups.example.com/', 'atelier', 'a b')).toBe(
+      "wss://groups.example.com'atelier?code=a%20b",
+    )
+  })
+
+  it('parses NIP-29 metadata and all group flags', () => {
+    const metadata = parseGroupMetadata(event(NIP29.GROUP_METADATA, [
+      ['d', 'atelier'],
+      ['name', 'Atelier'],
+      ['picture', 'https://media.example/atelier.png'],
+      ['about', 'A shared studio'],
+      ['private'],
+      ['closed'],
+      ['restricted'],
+      ['hidden'],
+    ]))
+    expect(metadata).toEqual({
+      groupId: 'atelier',
+      name: 'Atelier',
+      picture: 'https://media.example/atelier.png',
+      about: 'A shared studio',
+      isPrivate: true,
+      isClosed: true,
+      isRestricted: true,
+      isHidden: true,
+    })
+    expect(parseGroupMetadata(event(1, [['d', 'atelier']]))).toBeNull()
+  })
+
+  it('parses current administrators with their roles and unique members', () => {
+    expect(parseGroupAdmins(event(NIP29.GROUP_ADMINS, [
+      ['p', pubkey, 'admin'],
+      ['p', 'd'.repeat(64), 'moderator'],
+      ['p', pubkey, 'admin'],
+    ]))).toEqual([
+      { pubkey, roles: ['admin'] },
+      { pubkey: 'd'.repeat(64), roles: ['moderator'] },
+    ])
+    expect(parseGroupMembers(event(NIP29.GROUP_MEMBERS, [
+      ['p', pubkey],
+      ['p', 'd'.repeat(64)],
+      ['p', pubkey],
+    ])).sort()).toEqual([pubkey, 'd'.repeat(64)].sort())
+  })
+
+  it('round-trips the NIP-51 kind-10009 group list tags', () => {
+    const entries = [
+      { groupId: 'atelier', relayUrl: 'wss://groups.example.com', name: 'Atelier' },
+      { groupId: 'garden', relayUrl: 'wss://groups.example.com' },
+    ]
+    const tags = buildSimpleGroupsTags(entries)
+    expect(tags).toEqual([
+      ['group', 'atelier', 'wss://groups.example.com', 'Atelier'],
+      ['group', 'garden', 'wss://groups.example.com'],
+      ['r', 'wss://groups.example.com'],
+    ])
+    expect(parseSimpleGroups(event(NIP29.GROUP_LIST, tags))).toEqual(entries)
+  })
+
+  it('builds group chat messages and reply references in the NIP-29 format', () => {
+    const target = { id: 'e'.repeat(64), pubkey: 'd'.repeat(64) }
+    const template = buildChatMessageTemplate(
+      'atelier',
+      'wss://groups.example.com',
+      'Hello nostr:npub1qqqqqqqq',
+      target,
+    )
+    expect(template.kind).toBe(NIP29.CHAT_MESSAGE)
+    expect(template.tags).toContainEqual(['h', 'atelier', 'wss://groups.example.com'])
+    expect(template.tags).toContainEqual(['q', target.id, 'wss://groups.example.com', target.pubkey])
+    expect(template.tags).toContainEqual(['p', target.pubkey])
+  })
+
+  it('builds group join, metadata and moderator action templates', () => {
+    expect(buildJoinTemplate('atelier', 'invite-code').tags).toEqual([
+      ['h', 'atelier'],
+      ['code', 'invite-code'],
+    ])
+    expect(buildMetadataTemplate('atelier', {
+      name: 'Atelier',
+      about: 'Shared studio',
+      isPrivate: true,
+      isClosed: false,
+      isRestricted: true,
+      isHidden: false,
+    }).tags).toEqual([
+      ['h', 'atelier'],
+      ['name', 'Atelier'],
+      ['about', 'Shared studio'],
+      ['private'],
+      ['open'],
+      ['restricted'],
+      ['visible'],
+    ])
+    expect(buildPutUserTemplate('atelier', 'd'.repeat(64), ['moderator']).tags).toEqual([
+      ['h', 'atelier'],
+      ['p', 'd'.repeat(64), 'moderator'],
+    ])
+    expect(buildRemoveUserTemplate('atelier', 'd'.repeat(64)).kind).toBe(NIP29.REMOVE_USER)
+    expect(buildInviteTemplate('atelier', 'secret').tags).toContainEqual(['code', 'secret'])
+  })
+
+  it('generates correctly sized group IDs and invitation codes', () => {
+    expect(randomGroupId()).toMatch(/^[a-z0-9]{12}$/)
+    expect(randomInviteCode()).toMatch(/^[a-z0-9]{16}$/)
+  })
+})

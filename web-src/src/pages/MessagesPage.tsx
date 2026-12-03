@@ -18,11 +18,9 @@ export function MessagesPage() {
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const dms = useNostrStore((s) => s.dms)
   const profiles = useNostrStore((s) => s.profiles)
-  const subscribeDms = useNostrStore((s) => s.subscribeDms)
   const sendDm = useNostrStore((s) => s.sendDm)
   const fetchProfiles = useNostrStore((s) => s.fetchProfiles)
   const dmAutoLoadMedia = useSettingsStore((s) => s.dmAutoLoadMedia)
-  const dmRelays = useSettingsStore((s) => s.dmRelays)
 
   const [selectedPeer, setSelectedPeer] = useState<string>(searchParams.get('peer') || '')
   const [newPeerInput, setNewPeerInput] = useState('')
@@ -37,11 +35,6 @@ export function MessagesPage() {
       void fetchProfiles([paramPeer.toLowerCase()])
     }
   }, [searchParams, fetchProfiles])
-
-  useEffect(() => {
-    if (!signer?.canEncrypt) return
-    return subscribeDms()
-  }, [signer, subscribeDms, dmRelays])
 
   const threads = useMemo(() => {
     const map = new Map<string, { peer: string; lastMsg: string; lastAt: number }>()

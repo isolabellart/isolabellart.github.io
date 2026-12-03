@@ -1,11 +1,11 @@
 import { SimplePool, type SubCloser } from 'nostr-tools/pool'
-import { verifyEvent, type Event } from 'nostr-tools/pure'
+import { verifyEvent, type Event, type EventTemplate } from 'nostr-tools/pure'
 import type { Filter } from 'nostr-tools/filter'
 import { sanitizeRelayUrl } from '../sanitize'
 
 export type RelayStatus = 'connecting' | 'connected' | 'disconnected' | 'error'
 
-export interface PublishResult {
+export interface RelayAuthSigner {\n  readonly canSign: boolean\n  signEvent(template: EventTemplate): Promise<Event>\n}\n\nlet authSignerProvider: (() => RelayAuthSigner | null) = () => null\n\nexport function setNostrAuthSignerProvider(provider: () => RelayAuthSigner | null): void {\n  authSignerProvider = provider\n}\n\nexport interface PublishResult {
   relay: string
   ok: boolean
   reason?: string
@@ -112,17 +112,26 @@ class FireWispPool {
 
   async publish(relays: string[], event: Event): Promise<PublishResult[]> {
     const urls = this.normalizeRelays(relays)
-    const promises = this.pool.publish(urls, event)
-    const settled = await Promise.allSettled(promises)
-    return settled.map((res, idx) => {
-      const relay = urls[idx]
-      if (res.status === 'fulfilled') {
-        this.setStatus(relay, 'connected')
-        return { relay, ok: true }
+    return Promise.all(urls.map(async (url): Promise<PublishResult> => {
+      try {
+        const relay = await this.pool.ensureRelay(url, { connectionTimeout: 6000 })
+        try {
+          await relay.publish(event)
+        } catch (firstError) {
+          const message = firstError instanceof Error ? firstError.message : String(firstError)
+          if (!/auth-required/i.test(message)) throw firstError
+          const signer = authSignerProvider()
+          if (!signer?.canSign) throw firstError
+          await relay.auth((template) => signer.signEvent(template) as any)
+          await relay.publish(event)
+        }
+        this.setStatus(url, 'connected')
+        return { relay: url, ok: true }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return { relay: url, ok: false, reason: message }
       }
-      const msg = res.reason instanceof Error ? res.reason.message : String(res.reason)
-      return { relay, ok: false, reason: msg }
-    })
+    }))
   }
 }
 

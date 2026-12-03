@@ -328,7 +328,6 @@ export function GroupsPage() {
 
   if (room) {
     const title = room.metadata?.name || room.groupId
-    const creatorProfile = profiles[room.metadata?.name || '']
     return (
       <div className="min-h-[70vh] flex flex-col">
         <header className="sticky top-0 z-10 bg-[var(--postilla-bg)]/95 backdrop-blur border-b border-[var(--postilla-border)] px-3 py-3">
@@ -430,7 +429,7 @@ export function GroupsPage() {
                 <div className="border-t border-[var(--postilla-border)] pt-3 space-y-2">
                   <h3 className="text-xs font-semibold">{t(language, 'members')}</h3>
                   <div className="flex gap-2">
-                    <input value={memberPubkey} onChange={(event) => setMemberPubkey(event.target.value)} placeholder="64-char public key" className="flex-1 min-w-0 rounded-lg bg-[var(--postilla-bg)] border border-[var(--postilla-border)] px-3 py-2 text-xs font-mono" />
+                    <input value={memberPubkey} onChange={(event) => setMemberPubkey(event.target.value)} placeholder={t(language, "publicKeyPlaceholder")} className="flex-1 min-w-0 rounded-lg bg-[var(--postilla-bg)] border border-[var(--postilla-border)] px-3 py-2 text-xs font-mono" />
                     <select value={memberRole} onChange={(event) => setMemberRole(event.target.value)} className="rounded-lg bg-[var(--postilla-bg)] border border-[var(--postilla-border)] px-2 text-xs">
                       <option value="admin">Admin</option>
                       <option value="moderator">Moderator</option>
@@ -465,7 +464,7 @@ export function GroupsPage() {
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">{t(language, 'groups')}</h1>
-          <p className="text-xs text-[var(--postilla-secondary)]">NIP-29 · Relay-based groups</p>
+          <p className="text-xs text-[var(--postilla-secondary)]">NIP-29 · {t(language, 'groupsSubtitle')}</p>
         </div>
         <button onClick={() => setShowCreate((value) => !value)} className="flex items-center gap-2 rounded-xl bg-[var(--postilla-accent)] text-[#1B1916] px-3 py-2 text-xs font-semibold">
           <Plus className="w-4 h-4" />{t(language, 'createGroup')}

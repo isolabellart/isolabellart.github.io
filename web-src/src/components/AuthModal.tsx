@@ -90,17 +90,23 @@ export function AuthModal() {
     qrAbortRef.current = ctrl
     const session = Nip46BunkerSigner.createQrSession()
     setQrUri(session.uri)
-    const img = await QRCode.toDataURL(session.uri, {
-      width: 220,
-      margin: 1,
-      color: { dark: 'var(--postilla-bg)', light: '#ffffff' },
-    })
-    setQrImg(img)
 
     try {
+      // qrcode expects concrete CSS color values; CSS variables are not valid here.
+      const img = await QRCode.toDataURL(session.uri, {
+        width: 220,
+        margin: 1,
+        color: { dark: '#1B1916', light: '#ffffff' },
+      })
+      if (ctrl.signal.aborted) {
+        session.cancel()
+        return
+      }
+      setQrImg(img)
       const signer = await session.waitForConnection(ctrl.signal)
       await attachBunkerSigner(signer)
     } catch (err) {
+      session.cancel()
       if ((err as Error)?.name !== 'AbortError') {
         setError(err instanceof Error ? err.message : String(err))
       }

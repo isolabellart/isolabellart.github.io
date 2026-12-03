@@ -1,9 +1,6 @@
 name: Postilla Web preview
 
 on:
-  push:
-    branches:
-      - work/postilla-web-foundation-20261203
   workflow_dispatch:
 
 permissions:

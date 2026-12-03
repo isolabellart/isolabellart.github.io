@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from 'nostr-tools/pure'
-import { npubEncode } from 'nostr-tools/nip19'
+import { naddrEncode, npubEncode } from 'nostr-tools/nip19'
 import {
   NIP29,
   buildChatMessageTemplate,
@@ -47,6 +47,22 @@ describe('NIP-29 group protocol helpers', () => {
       relayUrl: 'wss://groups.example.com',
       groupId: 'atelier',
       inviteCode: 'once-123',
+    })
+    expect(parseGroupIdentifier("wss://groups.example.com'atelier?invite=once-456")).toEqual({
+      relayUrl: 'wss://groups.example.com',
+      groupId: 'atelier',
+      inviteCode: 'once-456',
+    })
+    const naddr = naddrEncode({
+      identifier: 'atelier',
+      pubkey: 'f'.repeat(64),
+      kind: NIP29.GROUP_METADATA,
+      relays: ['wss://groups.example.com'],
+    })
+    expect(parseGroupIdentifier(`${naddr}?invite=naddr-invite`)).toEqual({
+      relayUrl: 'wss://groups.example.com',
+      groupId: 'atelier',
+      inviteCode: 'naddr-invite',
     })
     expect(parseGroupIdentifier('not-a-group-link')).toBeNull()
     expect(parseGroupIdentifier("javascript:alert(1)'group")).toBeNull()

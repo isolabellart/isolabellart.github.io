@@ -58,19 +58,37 @@ export function groupKey(relayUrl: string, groupId: string): string {
 
 export function parseGroupIdentifier(input: string): ParsedGroupIdentifier | null {
   const clean = input.trim()
-  const apostrophe = clean.indexOf("'")
+  const questionMark = clean.indexOf('?')
+  const identifier = questionMark >= 0 ? clean.slice(0, questionMark) : clean
+  const parameters = new URLSearchParams(questionMark >= 0 ? clean.slice(questionMark + 1) : '')
+  const inviteCode = parameters.get('invite')?.trim() || parameters.get('code')?.trim() || undefined
+
+  // NIP-29 group references may use an naddr to kind:39000 metadata.
+  if (/^naddr1/i.test(identifier)) {
+    try {
+      const decoded = nip19.decode(identifier)
+      if (decoded.type !== 'naddr' || decoded.data.kind !== NIP29.GROUP_METADATA) return null
+      const groupId = decoded.data.identifier.trim()
+      if (!groupId || !/^[a-zA-Z0-9._-]{1,128}$/.test(groupId)) return null
+      const relayUrl = (decoded.data.relays ?? [])
+        .map((hint) => sanitizeRelayUrl(hint))
+        .find((hint): hint is string => Boolean(hint))
+      if (!relayUrl) return null
+      return { relayUrl, groupId, ...(inviteCode ? { inviteCode } : {}) }
+    } catch {
+      return null
+    }
+  }
+
+  const apostrophe = identifier.indexOf("'")
   if (apostrophe < 1) return null
-  const relayPart = clean.slice(0, apostrophe).trim().replace(/^\/+/, '')
-  const tail = clean.slice(apostrophe + 1)
-  const groupId = tail.split('?', 1)[0].trim()
+  const relayPart = identifier.slice(0, apostrophe).trim().replace(/^\/+/, '')
+  const groupId = identifier.slice(apostrophe + 1).trim()
   if (!groupId || !/^[a-zA-Z0-9._-]{1,128}$/.test(groupId)) return null
 
   const candidate = /^(wss?:\/\/)/i.test(relayPart) ? relayPart : `wss://${relayPart}`
   const relayUrl = sanitizeRelayUrl(candidate)
   if (!relayUrl) return null
-
-  const query = tail.includes('?') ? tail.slice(tail.indexOf('?') + 1) : ''
-  const inviteCode = new URLSearchParams(query).get('code')?.trim() || undefined
   return { relayUrl, groupId, ...(inviteCode ? { inviteCode } : {}) }
 }
 

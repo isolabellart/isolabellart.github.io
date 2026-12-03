@@ -232,10 +232,189 @@ const authMessages: Record<PostillaLanguage, Record<string, string>> = {
   zh:{composerPlaceholder:'你现在在想什么？',watchOnlyMode:'当前为只读模式。使用 NIP-07、Bunker 或密钥登录后即可发布。',readOnlyMode:'你正在以只读模式浏览 Postilla。登录后才能发布、点赞或上传媒体。',signInToPost:'登录以发布',hideReplies:'隐藏回复',showReplies:'显示回复',pause:'暂停',enable:'启用',refreshFeed:'从中继刷新动态',noOlderNotes:'这些中继上没有更早的笔记',loadingOlderNotes:'正在加载更早的笔记…',loadOlderNotes:'加载更早的笔记',noProfileMedia:'此个人资料没有照片或视频。',noProfileReplies:'未加载回复。',noProfileNotes:'未找到公开笔记。',sendEncryptedDm:'发送加密 NIP-17 私信',muteUser:'屏蔽用户',unmuteUser:'取消屏蔽用户',repostedBy:'转发者',noteActions:'笔记操作',muteAuthor:'屏蔽作者',copyNoteId:'复制笔记 ID',searchPlaceholder:'搜索 #标签、文本、npub1… 或 note1…',go:'搜索',bookmarksHint:'点击任意笔记上的书签图标，即可将其保存在这里。',chat:'聊天',sealVerified:'Seal 已验证',backupExplainer:'Nostr 不提供密码重置功能。继续之前，请保存 12 词恢复短语，或导出受密码保护的 ncryptsec1 备份。',backupAcknowledgement:'我已安全保存恢复短语或加密备份，并理解 Postilla 无法恢复我的密钥。',requiredNcryptsecPassphrase:'输入 ncryptsec 密码短语（必填）',optionalBip39Passphrase:'可选 BIP-39 密码短语',signInAction:'登录',createIdentityHelp:'使用与 Postilla Android 和 Amber 兼容的 12 词 BIP-39 恢复短语生成新的自主 Nostr 身份。无需邮箱、手机号或 Google 账号。',qrCopied:'已复制 Nostr Connect URI',qrCopy:'复制 nostrconnect:// URI',copiedPhrase:'已复制 12 词恢复短语',copyRecoveryPhrase:'复制 12 词恢复短语',optionalNip49:'可选：导出加密的 NIP-49 备份（ncryptsec1）',encrypt:'加密',copied:'已复制',copy:'复制',continuePostilla:'继续使用 Postilla',unlockSavedKey:'解锁已保存的加密密钥',unlock:'解锁',extensionTab:'扩展程序',bunkerTab:'Bunker',keyTab:'密钥 / npub',newTab:'新建',extensionHelp:'网页端建议使用 NIP-07 Nostr 浏览器扩展（Alby、nos2x 或 Flamingo）登录。你的私钥不会传递给此页面。',connectExtension:'连接浏览器扩展（NIP-07）',bunkerHelp:'使用 NIP-46 Nostr Connect，将私钥安全保存在手机（Amber）或 nsec.app 中。',connect:'连接',scanWithAmber:'使用 Amber / 手机签名器扫描二维码',waitingApproval:'正在等待 Amber 批准…',keyInputHelp:'输入加密的 ncryptsec1 备份、12/24 个单词的恢复短语、nsec1 密钥，或用于只读模式的 npub1 公钥。',enterKey:'继续',saveEncryptedVault:'在此设备上保存加密保险库',createNewIdentity:'生成新身份',recommendedForWeb:'推荐用于浏览器',vaultSaved:'加密密钥已保存在此浏览器中。'}
 }
 
-export type TranslationKey = keyof typeof messages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en
+const relayPreferenceMessages: Record<PostillaLanguage, Record<string, string>> = {
+  "en": {
+    "serviceListsTitle": "Nostr service lists",
+    "serviceListsDescription": "Read/write relays use NIP-65. Private-message inbox relays use NIP-17 kind 10050. Blossom servers use kind 10063. Search relays use kind 10007. These lists are separate: Blossom URLs are never treated as Nostr relays.",
+    "serviceDmInboxRelays": "NIP-17 DM inbox relays",
+    "serviceSearchRelays": "NIP-51 Search relays",
+    "removeDmInboxRelay": "Remove DM relay",
+    "removeSearchServiceRelay": "Remove Search relay",
+    "dmInboxRelayPlaceholder": "wss://your-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://search-relay.example",
+    "signInToPublishServiceLists": "Sign in with a signing account to publish relay preferences.",
+    "addRelayBeforeBroadcast": "Add at least one Nostr relay before broadcasting.",
+    "serviceListsBroadcastIncomplete": "Published with incomplete relay confirmation",
+    "serviceListsBroadcastConfirmed": "All relay preference lists confirmed",
+    "broadcastServiceLists": "Broadcast Nostr lists",
+    "broadcastingServiceLists": "Publishing…"
+  },
+  "de": {
+    "serviceListsTitle": "Nostr-Dienstelisten",
+    "serviceListsDescription": "Lese-/Schreib-Relays verwenden NIP-65. Posteingangs-Relays für private Nachrichten verwenden NIP-17 (Kind 10050). Blossom-Server verwenden Kind 10063. Such-Relays verwenden Kind 10007. Diese Listen sind getrennt: Blossom-URLs werden niemals als Nostr-Relays behandelt.",
+    "serviceDmInboxRelays": "NIP-17-Posteingangs-Relays für DMs",
+    "serviceSearchRelays": "NIP-51-Such-Relays",
+    "removeDmInboxRelay": "DM-Relay entfernen",
+    "removeSearchServiceRelay": "Such-Relay entfernen",
+    "dmInboxRelayPlaceholder": "wss://dein-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://dein-such-relay.example",
+    "signInToPublishServiceLists": "Melde dich mit einem signierfähigen Konto an, um Relay-Einstellungen zu veröffentlichen.",
+    "addRelayBeforeBroadcast": "Füge vor der Veröffentlichung mindestens ein Nostr-Relay hinzu.",
+    "serviceListsBroadcastIncomplete": "Mit unvollständigen Relay-Bestätigungen veröffentlicht",
+    "serviceListsBroadcastConfirmed": "Alle Relay-Einstellungslisten wurden bestätigt",
+    "broadcastServiceLists": "Nostr-Listen veröffentlichen",
+    "broadcastingServiceLists": "Wird veröffentlicht…"
+  },
+  "es": {
+    "serviceListsTitle": "Listas de servicios Nostr",
+    "serviceListsDescription": "Los relays de lectura/escritura usan NIP-65. Los relays de entrada de mensajes privados usan NIP-17 (kind 10050). Los servidores Blossom usan kind 10063. Los relays de búsqueda usan kind 10007. Estas listas son independientes: las URL de Blossom nunca se tratan como relays Nostr.",
+    "serviceDmInboxRelays": "Relays de entrada DM NIP-17",
+    "serviceSearchRelays": "Relays de búsqueda NIP-51",
+    "removeDmInboxRelay": "Quitar relay de DM",
+    "removeSearchServiceRelay": "Quitar relay de búsqueda",
+    "dmInboxRelayPlaceholder": "wss://tu-relay-dm.example",
+    "searchServiceRelayPlaceholder": "wss://tu-relay-busqueda.example",
+    "signInToPublishServiceLists": "Inicia sesión con una cuenta que pueda firmar para publicar las preferencias de relays.",
+    "addRelayBeforeBroadcast": "Añade al menos un relay Nostr antes de publicar.",
+    "serviceListsBroadcastIncomplete": "Publicado con confirmación incompleta de los relays",
+    "serviceListsBroadcastConfirmed": "Todas las listas de preferencias de relays fueron confirmadas",
+    "broadcastServiceLists": "Publicar listas Nostr",
+    "broadcastingServiceLists": "Publicando…"
+  },
+  "fr": {
+    "serviceListsTitle": "Listes de services Nostr",
+    "serviceListsDescription": "Les relais de lecture/écriture utilisent NIP-65. Les relais de réception des messages privés utilisent NIP-17 (kind 10050). Les serveurs Blossom utilisent kind 10063. Les relais de recherche utilisent kind 10007. Ces listes sont distinctes : les URL Blossom ne sont jamais traitées comme des relais Nostr.",
+    "serviceDmInboxRelays": "Relais de réception DM NIP-17",
+    "serviceSearchRelays": "Relais de recherche NIP-51",
+    "removeDmInboxRelay": "Supprimer le relais DM",
+    "removeSearchServiceRelay": "Supprimer le relais de recherche",
+    "dmInboxRelayPlaceholder": "wss://votre-relais-dm.example",
+    "searchServiceRelayPlaceholder": "wss://votre-relais-recherche.example",
+    "signInToPublishServiceLists": "Connectez-vous avec un compte pouvant signer pour publier les préférences de relais.",
+    "addRelayBeforeBroadcast": "Ajoutez au moins un relais Nostr avant la publication.",
+    "serviceListsBroadcastIncomplete": "Publié avec des confirmations de relais incomplètes",
+    "serviceListsBroadcastConfirmed": "Toutes les listes de préférences de relais ont été confirmées",
+    "broadcastServiceLists": "Publier les listes Nostr",
+    "broadcastingServiceLists": "Publication…"
+  },
+  "it": {
+    "serviceListsTitle": "Elenchi dei servizi Nostr",
+    "serviceListsDescription": "I relay di lettura/scrittura usano NIP-65. I relay di ricezione dei messaggi privati usano NIP-17 (kind 10050). I server Blossom usano kind 10063. I relay di ricerca usano kind 10007. Questi elenchi sono separati: gli URL Blossom non vengono mai trattati come relay Nostr.",
+    "serviceDmInboxRelays": "Relay di ricezione DM NIP-17",
+    "serviceSearchRelays": "Relay di ricerca NIP-51",
+    "removeDmInboxRelay": "Rimuovi relay DM",
+    "removeSearchServiceRelay": "Rimuovi relay di ricerca",
+    "dmInboxRelayPlaceholder": "wss://tuo-relay-dm.example",
+    "searchServiceRelayPlaceholder": "wss://tuo-relay-ricerca.example",
+    "signInToPublishServiceLists": "Accedi con un account abilitato alla firma per pubblicare le preferenze dei relay.",
+    "addRelayBeforeBroadcast": "Aggiungi almeno un relay Nostr prima di pubblicare.",
+    "serviceListsBroadcastIncomplete": "Pubblicato con conferme relay incomplete",
+    "serviceListsBroadcastConfirmed": "Tutti gli elenchi delle preferenze relay sono stati confermati",
+    "broadcastServiceLists": "Pubblica elenchi Nostr",
+    "broadcastingServiceLists": "Pubblicazione…"
+  },
+  "ja": {
+    "serviceListsTitle": "Nostrサービスリスト",
+    "serviceListsDescription": "読み取り/書き込みリレーはNIP-65を使用します。プライベートメッセージの受信リレーはNIP-17（kind 10050）、Blossomサーバーはkind 10063、検索リレーはkind 10007を使用します。各リストは独立しており、Blossom URLがNostrリレーとして扱われることはありません。",
+    "serviceDmInboxRelays": "NIP-17 DM受信リレー",
+    "serviceSearchRelays": "NIP-51検索リレー",
+    "removeDmInboxRelay": "DMリレーを削除",
+    "removeSearchServiceRelay": "検索リレーを削除",
+    "dmInboxRelayPlaceholder": "wss://your-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://search-relay.example",
+    "signInToPublishServiceLists": "リレー設定を公開するには、署名可能なアカウントでログインしてください。",
+    "addRelayBeforeBroadcast": "公開する前にNostrリレーを1つ以上追加してください。",
+    "serviceListsBroadcastIncomplete": "リレーの確認が一部未完了のまま公開されました",
+    "serviceListsBroadcastConfirmed": "すべてのリレー設定リストが確認されました",
+    "broadcastServiceLists": "Nostrリストを公開",
+    "broadcastingServiceLists": "公開中…"
+  },
+  "ko": {
+    "serviceListsTitle": "Nostr 서비스 목록",
+    "serviceListsDescription": "읽기/쓰기 릴레이는 NIP-65를 사용합니다. 비공개 메시지 수신 릴레이는 NIP-17(kind 10050), Blossom 서버는 kind 10063, 검색 릴레이는 kind 10007을 사용합니다. 각 목록은 별개이며 Blossom URL은 Nostr 릴레이로 취급되지 않습니다.",
+    "serviceDmInboxRelays": "NIP-17 DM 수신 릴레이",
+    "serviceSearchRelays": "NIP-51 검색 릴레이",
+    "removeDmInboxRelay": "DM 릴레이 제거",
+    "removeSearchServiceRelay": "검색 릴레이 제거",
+    "dmInboxRelayPlaceholder": "wss://your-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://search-relay.example",
+    "signInToPublishServiceLists": "릴레이 설정을 게시하려면 서명 가능한 계정으로 로그인하세요.",
+    "addRelayBeforeBroadcast": "게시하기 전에 Nostr 릴레이를 하나 이상 추가하세요.",
+    "serviceListsBroadcastIncomplete": "릴레이 확인이 일부 완료되지 않은 상태로 게시됨",
+    "serviceListsBroadcastConfirmed": "모든 릴레이 설정 목록이 확인되었습니다",
+    "broadcastServiceLists": "Nostr 목록 게시",
+    "broadcastingServiceLists": "게시 중…"
+  },
+  "nl": {
+    "serviceListsTitle": "Nostr-servicelijsten",
+    "serviceListsDescription": "Lees-/schrijfrelays gebruiken NIP-65. Inboxrelays voor privéberichten gebruiken NIP-17 (kind 10050). Blossom-servers gebruiken kind 10063. Zoekrelays gebruiken kind 10007. Deze lijsten zijn afzonderlijk: Blossom-URL's worden nooit als Nostr-relays behandeld.",
+    "serviceDmInboxRelays": "NIP-17 DM-inboxrelays",
+    "serviceSearchRelays": "NIP-51-zoekrelays",
+    "removeDmInboxRelay": "DM-relay verwijderen",
+    "removeSearchServiceRelay": "Zoekrelay verwijderen",
+    "dmInboxRelayPlaceholder": "wss://jouw-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://jouw-zoekrelay.example",
+    "signInToPublishServiceLists": "Log in met een account dat kan ondertekenen om relayvoorkeuren te publiceren.",
+    "addRelayBeforeBroadcast": "Voeg minstens één Nostr-relay toe voordat je publiceert.",
+    "serviceListsBroadcastIncomplete": "Gepubliceerd met onvolledige relaybevestiging",
+    "serviceListsBroadcastConfirmed": "Alle relayvoorkeurslijsten zijn bevestigd",
+    "broadcastServiceLists": "Nostr-lijsten publiceren",
+    "broadcastingServiceLists": "Publiceren…"
+  },
+  "pt": {
+    "serviceListsTitle": "Listas de serviços Nostr",
+    "serviceListsDescription": "Os relays de leitura/escrita usam NIP-65. Os relays de entrada de mensagens privadas usam NIP-17 (kind 10050). Os servidores Blossom usam kind 10063. Os relays de pesquisa usam kind 10007. Estas listas são independentes: URLs Blossom nunca são tratadas como relays Nostr.",
+    "serviceDmInboxRelays": "Relays de entrada de DM NIP-17",
+    "serviceSearchRelays": "Relays de pesquisa NIP-51",
+    "removeDmInboxRelay": "Remover relay de DM",
+    "removeSearchServiceRelay": "Remover relay de pesquisa",
+    "dmInboxRelayPlaceholder": "wss://seu-relay-dm.example",
+    "searchServiceRelayPlaceholder": "wss://seu-relay-pesquisa.example",
+    "signInToPublishServiceLists": "Entre com uma conta que possa assinar para publicar as preferências de relays.",
+    "addRelayBeforeBroadcast": "Adicione pelo menos um relay Nostr antes de publicar.",
+    "serviceListsBroadcastIncomplete": "Publicado com confirmação incompleta dos relays",
+    "serviceListsBroadcastConfirmed": "Todas as listas de preferências de relays foram confirmadas",
+    "broadcastServiceLists": "Publicar listas Nostr",
+    "broadcastingServiceLists": "Publicando…"
+  },
+  "ru": {
+    "serviceListsTitle": "Списки сервисов Nostr",
+    "serviceListsDescription": "Реле для чтения и записи используют NIP-65. Реле входящих личных сообщений используют NIP-17 (kind 10050). Серверы Blossom используют kind 10063, поисковые реле — kind 10007. Эти списки независимы: URL Blossom никогда не считаются реле Nostr.",
+    "serviceDmInboxRelays": "Реле входящих DM NIP-17",
+    "serviceSearchRelays": "Поисковые реле NIP-51",
+    "removeDmInboxRelay": "Удалить DM-реле",
+    "removeSearchServiceRelay": "Удалить поисковое реле",
+    "dmInboxRelayPlaceholder": "wss://ваше-dm-реле.example",
+    "searchServiceRelayPlaceholder": "wss://ваше-поисковое-реле.example",
+    "signInToPublishServiceLists": "Войдите с аккаунтом, который может подписывать события, чтобы опубликовать настройки реле.",
+    "addRelayBeforeBroadcast": "Перед публикацией добавьте хотя бы одно реле Nostr.",
+    "serviceListsBroadcastIncomplete": "Опубликовано с неполным подтверждением от реле",
+    "serviceListsBroadcastConfirmed": "Все списки настроек реле подтверждены",
+    "broadcastServiceLists": "Опубликовать списки Nostr",
+    "broadcastingServiceLists": "Публикация…"
+  },
+  "zh": {
+    "serviceListsTitle": "Nostr 服务列表",
+    "serviceListsDescription": "读写中继使用 NIP-65。私信收件中继使用 NIP-17（kind 10050），Blossom 服务器使用 kind 10063，搜索中继使用 kind 10007。这些列表彼此独立：Blossom URL 不会被当作 Nostr 中继。",
+    "serviceDmInboxRelays": "NIP-17 私信收件中继",
+    "serviceSearchRelays": "NIP-51 搜索中继",
+    "removeDmInboxRelay": "移除私信中继",
+    "removeSearchServiceRelay": "移除搜索中继",
+    "dmInboxRelayPlaceholder": "wss://your-dm-relay.example",
+    "searchServiceRelayPlaceholder": "wss://search-relay.example",
+    "signInToPublishServiceLists": "请使用可签名的账户登录，以发布中继偏好设置。",
+    "addRelayBeforeBroadcast": "发布前请至少添加一个 Nostr 中继。",
+    "serviceListsBroadcastIncomplete": "已发布，但中继确认不完整",
+    "serviceListsBroadcastConfirmed": "所有中继偏好列表均已确认",
+    "broadcastServiceLists": "发布 Nostr 列表",
+    "broadcastingServiceLists": "正在发布…"
+  }
+};
+
+export type TranslationKey = keyof typeof messages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
   const englishMessages = messages.en as Record<string, string>
-  return localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? key
+  return relayPreferenceMessages[language][key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? relayPreferenceMessages.en[key] ?? key
 }

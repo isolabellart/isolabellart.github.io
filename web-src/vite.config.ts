@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/web-preview/',
+  base: process.env.POSTILLA_BASE_PATH || '/web-preview/',
   plugins: [react(), tailwindcss()],
   worker: {
     format: 'es',

@@ -10,12 +10,21 @@ import { sanitizeBlossomUrl, sanitizeRelayUrl } from '../sanitize'
 
 const STORAGE_KEY = 'postilla_web_settings_v1'
 
+export type PostillaLanguage = 'en' | 'de' | 'es' | 'fr' | 'it' | 'ja' | 'ko' | 'nl' | 'pt' | 'ru' | 'zh'
+export const POSTILLA_LANGUAGES: PostillaLanguage[] = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'zh']
+
+function getBrowserLanguage(): PostillaLanguage {
+  if (typeof navigator === 'undefined') return 'en'
+  const candidate = navigator.language.split('-')[0]?.toLowerCase()
+  return POSTILLA_LANGUAGES.includes(candidate as PostillaLanguage) ? candidate as PostillaLanguage : 'en'
+}
+
 export interface SettingsState {
   relays: RelayEntry[]
   blossomServers: string[]
   dmRelays: string[]
   searchRelays: string[]
-  language: 'en' | 'it'
+  language: PostillaLanguage
   encryptedNwc: string | null
   notePowEnabled: boolean
   notePowBits: number
@@ -45,7 +54,7 @@ export interface SettingsState {
   addSearchRelay: (url: string) => boolean
   removeSearchRelay: (url: string) => void
   setSearchRelays: (urls: string[]) => void
-  setLanguage: (language: 'en' | 'it') => void
+  setLanguage: (language: PostillaLanguage) => void
   setEncryptedNwc: (ciphertext: string | null) => void
 
   setNotePowEnabled: (enabled: boolean) => void
@@ -74,7 +83,7 @@ interface PersistedSettings {
   blossomServers: string[]
   dmRelays: string[]
   searchRelays: string[]
-  language: 'en' | 'it'
+  language: PostillaLanguage
   encryptedNwc: string | null
   notePowEnabled: boolean
   notePowBits: number
@@ -96,7 +105,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
     blossomServers: DEFAULT_BLOSSOM_SERVERS,
     dmRelays: [],
     searchRelays: ['wss://relay.nostr.band'],
-    language: 'en',
+    language: getBrowserLanguage(),
     encryptedNwc: null,
     notePowEnabled: true,
     notePowBits: DEFAULT_NOTE_POW_BITS,
@@ -141,7 +150,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
       blossomServers,
       dmRelays: Array.isArray(parsed.dmRelays) ? parsed.dmRelays.filter((v): v is string => typeof v === 'string').map(sanitizeRelayUrl).filter((v): v is string => Boolean(v)) : [],
       searchRelays: Array.isArray(parsed.searchRelays) ? parsed.searchRelays.filter((v): v is string => typeof v === 'string').map(sanitizeRelayUrl).filter((v): v is string => Boolean(v)) : defaults.searchRelays,
-      language: parsed.language === 'it' ? 'it' : 'en',
+      language: POSTILLA_LANGUAGES.includes(parsed.language as PostillaLanguage) ? parsed.language as PostillaLanguage : defaults.language,
       encryptedNwc: typeof parsed.encryptedNwc === 'string' ? parsed.encryptedNwc : null,
       nwcUri: '',
     }

@@ -6,6 +6,12 @@ const KEY_ID = 'device-aes-gcm-v1'
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  return copy.buffer
+}
+
 interface EncryptedRecord {
   version: 1
   iv: string

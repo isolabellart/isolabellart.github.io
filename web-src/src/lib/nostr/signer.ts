@@ -196,7 +196,6 @@ export interface Nip46ReconnectDataV2 {
   mode: 'bunker' | 'nostr-connect'
   clientSecret: string
   bunkerPubkey: string
-  bunkerSecret: string | null
   relays: string[]
   userPubkey: string
 }
@@ -226,7 +225,6 @@ function makeReconnectData(
     mode,
     clientSecret: toHex(clientSk),
     bunkerPubkey: bunker.bp.pubkey,
-    bunkerSecret: bunker.bp.secret,
     relays: [...bunker.bp.relays],
     userPubkey: userPubkey.toLowerCase(),
   }
@@ -375,7 +373,9 @@ export class Nip46BunkerSigner implements FireWispSigner {
         bunker = BunkerSigner.fromBunker(clientSk, {
           pubkey: data.bunkerPubkey,
           relays: [...data.relays],
-          secret: data.bunkerSecret,
+          // NIP-46 connect secrets are single-use; an established session
+          // reconnects with the retained client key and no pairing secret.
+          secret: null,
         }, { pool })
         const pubkey = await bunker.getPublicKey()
         if (pubkey.toLowerCase() !== data.userPubkey.toLowerCase()) {

@@ -89,7 +89,6 @@ describe('NIP-46 session lifecycle', () => {
       mode: 'nostr-connect' as const,
       clientSecret: '12'.repeat(32),
       bunkerPubkey: remotePubkey,
-      bunkerSecret: 'pairing-secret',
       relays: ['wss://relay.example'],
       userPubkey,
     }
@@ -98,7 +97,7 @@ describe('NIP-46 session lifecycle', () => {
 
     expect(mocks.fromBunker).toHaveBeenCalledWith(
       expect.any(Uint8Array),
-      { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: 'pairing-secret' },
+      { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: null },
       { pool: expect.any(Object) },
     )
     expect(mocks.fromURI).not.toHaveBeenCalled()

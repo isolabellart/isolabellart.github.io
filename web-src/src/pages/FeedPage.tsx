@@ -208,7 +208,6 @@ export function FeedPage() {
           [
             ['global', t(language, 'forYou'), Globe],
             ['trending', t(language, 'trending'), TrendingUp],
-            ['firewisp', 'Postilla', Flame],
             ['following', t(language, 'follows'), Users],
             ['extended', t(language, 'extended'), Network],
           ] as [FeedTab, string, typeof Flame][]

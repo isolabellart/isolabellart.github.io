@@ -12,6 +12,7 @@ const STORAGE_KEY = 'postilla_web_settings_v1'
 
 export type PostillaLanguage = 'en' | 'de' | 'es' | 'fr' | 'it' | 'ja' | 'ko' | 'nl' | 'pt' | 'ru' | 'zh'
 export const POSTILLA_LANGUAGES: PostillaLanguage[] = ['en', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'zh']
+export type PostillaTextSize = 'small' | 'normal' | 'large'
 
 function getBrowserLanguage(): PostillaLanguage {
   if (typeof navigator === 'undefined') return 'en'
@@ -25,6 +26,7 @@ export interface SettingsState {
   dmRelays: string[]
   searchRelays: string[]
   language: PostillaLanguage
+  textSize: PostillaTextSize
   encryptedNwc: string | null
   notePowEnabled: boolean
   notePowBits: number
@@ -55,6 +57,7 @@ export interface SettingsState {
   removeSearchRelay: (url: string) => void
   setSearchRelays: (urls: string[]) => void
   setLanguage: (language: PostillaLanguage) => void
+  setTextSize: (textSize: PostillaTextSize) => void
   setEncryptedNwc: (ciphertext: string | null) => void
 
   setNotePowEnabled: (enabled: boolean) => void
@@ -84,6 +87,7 @@ interface PersistedSettings {
   dmRelays: string[]
   searchRelays: string[]
   language: PostillaLanguage
+  textSize: PostillaTextSize
   encryptedNwc: string | null
   notePowEnabled: boolean
   notePowBits: number
@@ -106,6 +110,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
     dmRelays: [],
     searchRelays: ['wss://relay.nostr.band'],
     language: getBrowserLanguage(),
+    textSize: 'normal',
     encryptedNwc: null,
     notePowEnabled: true,
     notePowBits: DEFAULT_NOTE_POW_BITS,
@@ -151,6 +156,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
       dmRelays: Array.isArray(parsed.dmRelays) ? parsed.dmRelays.filter((v): v is string => typeof v === 'string').map(sanitizeRelayUrl).filter((v): v is string => Boolean(v)) : [],
       searchRelays: Array.isArray(parsed.searchRelays) ? parsed.searchRelays.filter((v): v is string => typeof v === 'string').map(sanitizeRelayUrl).filter((v): v is string => Boolean(v)) : defaults.searchRelays,
       language: POSTILLA_LANGUAGES.includes(parsed.language as PostillaLanguage) ? parsed.language as PostillaLanguage : defaults.language,
+      textSize: parsed.textSize === 'small' || parsed.textSize === 'normal' || parsed.textSize === 'large' ? parsed.textSize : defaults.textSize,
       encryptedNwc: typeof parsed.encryptedNwc === 'string' ? parsed.encryptedNwc : null,
       nwcUri: '',
     }
@@ -172,6 +178,7 @@ function persist(state: SettingsState) {
     dmRelays: state.dmRelays,
     searchRelays: state.searchRelays,
     language: state.language,
+    textSize: state.textSize,
     encryptedNwc: state.encryptedNwc,
     notePowEnabled: state.notePowEnabled,
     notePowBits: state.notePowBits,
@@ -268,6 +275,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ searchRelays: clean }); persist(get())
   },
   setLanguage: (language) => { set({ language }); persist(get()) },
+  setTextSize: (textSize) => { set({ textSize }); persist(get()) },
   setEncryptedNwc: (encryptedNwc) => { set({ encryptedNwc }); persist(get()) }, 
 
   setNotePowEnabled: (notePowEnabled) => {

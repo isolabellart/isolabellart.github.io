@@ -13,8 +13,10 @@ import { BookmarksPage } from './pages/BookmarksPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { MarketplacePage } from './pages/MarketplacePage'
 import { VideoGalleryPage } from './pages/VideoGalleryPage'
-import { SparkWalletPage } from './pages/SparkWalletPage'
 import { ArticlesPage } from './pages/ArticlesPage'
+import { useSettingsStore } from './lib/store/useSettingsStore'
+import { parseNwcUri } from './lib/nostr/nip57'
+import { DEVICE_NWC_MARKER, restoreRememberedNwcUri } from './lib/crypto/nwcVault'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false }
@@ -56,11 +58,26 @@ export function App() {
   const loadUserGraph = useNostrStore((s) => s.loadUserGraph)
   const toastMessage = useNostrStore((s) => s.toastMessage)
   const setToast = useNostrStore((s) => s.setToast)
+  const encryptedNwc = useSettingsStore((s) => s.encryptedNwc)
+  const setNwcUri = useSettingsStore((s) => s.setNwcUri)
 
   useEffect(() => {
     void restoreSession()
     return initPoolListener()
   }, [restoreSession, initPoolListener])
+
+  useEffect(() => {
+    if (encryptedNwc !== DEVICE_NWC_MARKER) return
+    let active = true
+    void restoreRememberedNwcUri()
+      .then((uri) => {
+        if (active && uri && parseNwcUri(uri)) setNwcUri(uri)
+      })
+      .catch((error: unknown) => {
+        if (active) setToast(error instanceof Error ? error.message : 'Unable to restore the saved NWC wallet.')
+      })
+    return () => { active = false }
+  }, [encryptedNwc, setNwcUri, setToast])
 
   useEffect(() => {
     if (pubkey) {
@@ -89,9 +106,7 @@ export function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/articles" element={<ArticlesPage />} />
-            <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/videos" element={<VideoGalleryPage />} />
-            <Route path="/wallet" element={<SparkWalletPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

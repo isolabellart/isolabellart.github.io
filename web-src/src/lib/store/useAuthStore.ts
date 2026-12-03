@@ -12,14 +12,14 @@ import {
 import { createNewMnemonic, derivePrivkeyFromMnemonic, isLikelyMnemonic } from '../crypto/nip06'
 import { decryptNcryptsec, encryptNcryptsec, isNcryptsec } from '../crypto/nip49'
 import { isValidHex64 } from '../sanitize'
-import { useSettingsStore } from './useSettingsStore'
+import { saveDeviceSecret, loadDeviceSecret, removeDeviceSecret } from '../crypto/deviceVault'\nimport { useSettingsStore } from './useSettingsStore'
 import { useNostrStore } from './useNostrStore'
 
 const SESSION_META_KEY = 'firewisp_auth_meta_v1'
 const ENCRYPTED_VAULT_KEY = 'firewisp_ncryptsec_vault_v1'
 
 interface StoredAuthMeta {
-  method: 'nip07' | 'readonly' | 'vault'
+  method: 'nip07' | 'readonly' | 'vault' | 'bunker'
   pubkey?: string
 }
 
@@ -37,7 +37,7 @@ export interface AuthState {
   restoreSession: () => Promise<void>
   loginWithNip07: () => Promise<void>
   loginWithBunkerUri: (uri: string) => Promise<void>
-  attachBunkerSigner: (signer: Nip46BunkerSigner) => void
+  attachBunkerSigner: (signer: Nip46BunkerSigner) => Promise<void>
   loginWithKeyInput: (input: string, passphrase?: string) => Promise<void>
   unlockEncryptedVault: (passphrase: string) => Promise<void>
   saveEncryptedVault: (passphrase: string) => string
@@ -84,6 +84,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   closeAuthModal: () => set({ authModalOpen: false }),
 
   restoreSession: async () => {
+    if (get().signer) return
     const meta = readMeta()
     if (!meta) return
     if (meta.method === 'readonly' && meta.pubkey && isValidHex64(meta.pubkey)) {
@@ -91,12 +92,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ signer, pubkey: signer.pubkey, method: 'readonly' })
       return
     }
+    if (meta.method === 'vault') {
+      set({ hasEncryptedVault: hasVault(), authModalOpen: hasVault() })
+      return
+    }
     if (meta.method === 'nip07' && typeof window !== 'undefined' && window.nostr) {
       try {
         const signer = await Nip07Signer.connect()
         set({ signer, pubkey: signer.pubkey, method: 'nip07' })
       } catch {
-        // Extension locked or unavailable; stay browse-only until user signs in.
+        // Extension locked or unavailable; stay browse-only until the user signs in.
+      }
+      return
+    }
+    if (meta.method === 'bunker') {
+      try {
+        const saved = await loadDeviceSecret('nostr-bunker-session')
+        if (!saved) throw new Error('The saved NIP-46 connection is missing from this browser.')
+        const reconnectData = JSON.parse(saved) as Nip46ReconnectData
+        const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
+        set({ signer, pubkey: signer.pubkey, method: 'bunker', authModalOpen: false })
+      } catch {
+        // Keep the encrypted credential so the user can retry or choose another signer.
+        set({ authModalOpen: true })
       }
     }
   },
@@ -118,8 +136,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loginWithBunkerUri: async (uri: string) => {
     const prev = get().signer
     const { signer } = await Nip46BunkerSigner.connectWithUri(uri)
+    try {
+      await saveDeviceSecret('nostr-bunker-session', JSON.stringify(signer.exportReconnectData()))
+    } catch (error) {
+      signer.destroy()
+      throw new Error(error instanceof Error
+        ? `NIP-46 connected, but this browser cannot securely remember the session: ${error.message}`
+        : 'NIP-46 connected, but secure browser storage is unavailable.')
+    }
     prev?.destroy()
-    writeMeta(null)
+    writeMeta({ method: 'bunker', pubkey: signer.pubkey })
     set({
       signer,
       pubkey: signer.pubkey,
@@ -129,9 +155,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     })
   },
 
-  attachBunkerSigner: (signer: Nip46BunkerSigner) => {
+  attachBunkerSigner: async (signer: Nip46BunkerSigner) => {
+    try {
+      await saveDeviceSecret('nostr-bunker-session', JSON.stringify(signer.exportReconnectData()))
+    } catch (error) {
+      signer.destroy()
+      throw new Error(error instanceof Error
+        ? `Nostr Connect succeeded, but this browser cannot securely remember the session: ${error.message}`
+        : 'Nostr Connect succeeded, but secure browser storage is unavailable.')
+    }
     get().signer?.destroy()
-    writeMeta(null)
+    writeMeta({ method: 'bunker', pubkey: signer.pubkey })
     set({
       signer,
       pubkey: signer.pubkey,

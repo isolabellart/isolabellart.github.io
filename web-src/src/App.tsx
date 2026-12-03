@@ -54,8 +54,13 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 export function App() {
   const restoreSession = useAuthStore((s) => s.restoreSession)
   const pubkey = useAuthStore((s) => s.pubkey)
+  const signer = useAuthStore((s) => s.signer)
   const initPoolListener = useNostrStore((s) => s.initPoolListener)
   const loadUserGraph = useNostrStore((s) => s.loadUserGraph)
+  const subscribeNotifications = useNostrStore((s) => s.subscribeNotifications)
+  const subscribeDms = useNostrStore((s) => s.subscribeDms)
+  const userReadRelays = useNostrStore((s) => s.userReadRelays)
+  const dmRelays = useSettingsStore((s) => s.dmRelays)
   const toastMessage = useNostrStore((s) => s.toastMessage)
   const setToast = useNostrStore((s) => s.setToast)
   const encryptedNwc = useSettingsStore((s) => s.encryptedNwc)
@@ -84,6 +89,16 @@ export function App() {
       void loadUserGraph(pubkey)
     }
   }, [pubkey, loadUserGraph])
+
+  useEffect(() => {
+    if (!pubkey) return
+    return subscribeNotifications(pubkey)
+  }, [pubkey, userReadRelays, subscribeNotifications])
+
+  useEffect(() => {
+    if (!signer?.canEncrypt || dmRelays.length === 0) return
+    return subscribeDms()
+  }, [signer, dmRelays, subscribeDms])
 
   useEffect(() => {
     if (!toastMessage) return

@@ -110,6 +110,11 @@ describe('NIP-29 group protocol helpers', () => {
       id: '2'.repeat(64),
       created_at: 1_700_000_002,
     }
+    const memberReAdded = {
+      ...event(NIP29.PUT_USER, [['h', 'atelier'], ['p', pubkey]]),
+      id: '3'.repeat(64),
+      created_at: 1_700_000_003,
+    }
     const otherGroup = event(NIP29.REMOVE_USER, [['h', 'elsewhere'], ['p', pubkey]])
     const otherUser = event(NIP29.PUT_USER, [['h', 'atelier'], ['p', 'd'.repeat(64)]])
 
@@ -119,7 +124,8 @@ describe('NIP-29 group protocol helpers', () => {
     })
     expect(parseCurrentGroupMembership([memberAdded], pubkey, 'atelier').isMember).toBe(true)
     expect(parseCurrentGroupMembership([memberAdded, memberRemoved], pubkey, 'atelier').isMember).toBe(false)
-    expect(parseCurrentGroupMembership([memberRemoved, memberAdded], pubkey, 'atelier').isMember).toBe(true)
+    expect(parseCurrentGroupMembership([memberRemoved, memberAdded], pubkey, 'atelier').isMember).toBe(false)
+    expect(parseCurrentGroupMembership([memberRemoved, memberReAdded], pubkey, 'atelier').isMember).toBe(true)
     expect(parseCurrentGroupMembership([otherGroup, otherUser], pubkey, 'atelier').isMember).toBe(false)
   })
 

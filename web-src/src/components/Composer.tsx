@@ -6,6 +6,7 @@ import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { Avatar } from './Avatar'
+import { t } from '../lib/i18n'
 
 interface UploadedDraft {
   upload: BlossomUploadResult
@@ -21,7 +22,7 @@ interface ComposerProps {
 
 export function Composer({
   replyTo,
-  placeholder = 'What is burning on your mind?',
+  placeholder,
   onPublished,
   compact = false,
 }: ComposerProps) {
@@ -137,7 +138,7 @@ export function Composer({
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={compact ? 2 : 3}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t(language, 'composerPlaceholder')}
             className="w-full bg-transparent resize-none text-[15px] leading-relaxed text-[var(--postilla-text)] placeholder-[#6c6a63] focus:outline-none"
           />
 
@@ -162,7 +163,7 @@ export function Composer({
                   <button
                     onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))}
                     className="absolute top-1 right-1 p-1 rounded-full bg-black/75 text-white hover:bg-red-600 cursor-pointer"
-                    aria-label="Remove attachment"
+                    aria-label={t(language, 'removeMember')}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -193,7 +194,7 @@ export function Composer({
                     prev.map((a, i) => (i === editingAltIdx ? { ...a, alt: val } : a)),
                   )
                 }}
-                placeholder="Describe this image for accessibility (NIP-92 alt text)…"
+                placeholder={t(language, 'accessibleAlt')}
                 className="flex-1 bg-transparent text-xs text-white focus:outline-none"
                 autoFocus
               />
@@ -227,14 +228,14 @@ export function Composer({
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
                 className="p-2 rounded-lg text-[var(--postilla-secondary)] hover:text-[var(--postilla-accent)] hover:bg-white/5 transition flex items-center gap-1.5 text-xs cursor-pointer"
-                title="Upload to Postilla Blossom (EXIF stripped)"
+                title={t(language, 'upload')}
               >
                 {uploading ? (
                   <Loader2 className="w-4 h-4 animate-spin text-[var(--postilla-accent)]" />
                 ) : (
                   <ImagePlus className="w-4 h-4" />
                 )}
-                <span className="hidden sm:inline">{uploading ? 'Uploading…' : 'Media'}</span>
+                <span className="hidden sm:inline">{uploading ? t(language, 'uploading') : t(language, 'upload')}</span>
               </button>
 
               {notePowEnabled && (
@@ -259,7 +260,7 @@ export function Composer({
               ) : (
                 <Send className="w-3.5 h-3.5" />
               )}
-              {publishing ? 'Publishing…' : replyTo ? 'Reply' : 'Post'}
+              {publishing ? t(language, 'publishing') : replyTo ? t(language, 'reply') : t(language, 'posts')}
             </button>
           </div>
         </div>

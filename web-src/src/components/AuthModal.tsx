@@ -96,7 +96,7 @@ export function AuthModal() {
 
     try {
       const signer = await session.waitForConnection(ctrl.signal)
-      attachBunkerSigner(signer)
+      await attachBunkerSigner(signer)
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         setError(err instanceof Error ? err.message : String(err))

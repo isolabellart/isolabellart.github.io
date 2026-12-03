@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../lib/i18n'
-import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Event } from 'nostr-tools/pure'
 import { ArrowLeft, Loader2 } from 'lucide-react'

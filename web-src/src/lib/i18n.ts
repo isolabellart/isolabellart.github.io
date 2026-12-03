@@ -80,6 +80,20 @@ const messages = {
   },
 } satisfies Record<PostillaLanguage, Record<string, string>>
 
+const textSizeMessages: Record<PostillaLanguage, Record<string, string>> = {
+  en: { textSize: 'Text size', textSizeSmall: 'Small', textSizeNormal: 'Normal', textSizeLarge: 'Large', textSizeDescription: 'Adjust text throughout the interface. Your choice is saved in this browser.', openTrending: 'Open trends', trendingEmpty: 'Trending posts will appear here as relays respond.', more: 'More', closeMenu: 'Close navigation menu' },
+  de: { textSize: 'Textgröße', textSizeSmall: 'Klein', textSizeNormal: 'Normal', textSizeLarge: 'Groß', textSizeDescription: 'Passe die Textgröße in der gesamten Oberfläche an. Die Auswahl wird in diesem Browser gespeichert.', openTrending: 'Trends öffnen', trendingEmpty: 'Trendbeiträge erscheinen hier, sobald Relays antworten.', more: 'Mehr', closeMenu: 'Navigationsmenü schließen' },
+  es: { textSize: 'Tamaño del texto', textSizeSmall: 'Pequeño', textSizeNormal: 'Normal', textSizeLarge: 'Grande', textSizeDescription: 'Ajusta el texto en toda la interfaz. La elección se guarda en este navegador.', openTrending: 'Ver tendencias', trendingEmpty: 'Las publicaciones destacadas aparecerán aquí cuando respondan los relays.', more: 'Más', closeMenu: 'Cerrar menú de navegación' },
+  fr: { textSize: 'Taille du texte', textSizeSmall: 'Petite', textSizeNormal: 'Normale', textSizeLarge: 'Grande', textSizeDescription: 'Ajustez le texte dans toute l’interface. Votre choix est enregistré dans ce navigateur.', openTrending: 'Voir les tendances', trendingEmpty: 'Les publications tendance apparaîtront ici lorsque les relais répondront.', more: 'Plus', closeMenu: 'Fermer le menu de navigation' },
+  it: { textSize: 'Dimensione del testo', textSizeSmall: 'Piccolo', textSizeNormal: 'Normale', textSizeLarge: 'Grande', textSizeDescription: 'Regola il testo in tutta l’interfaccia. La scelta viene salvata in questo browser.', openTrending: 'Apri tendenze', trendingEmpty: 'I post di tendenza appariranno qui quando risponderanno i relay.', more: 'Altro', closeMenu: 'Chiudi il menu di navigazione' },
+  ja: { textSize: '文字サイズ', textSizeSmall: '小', textSizeNormal: '標準', textSizeLarge: '大', textSizeDescription: '画面全体の文字サイズを調整します。選択内容はこのブラウザーに保存されます。', openTrending: 'トレンドを開く', trendingEmpty: 'リレーから応答があると、人気の投稿がここに表示されます。', more: 'その他', closeMenu: 'ナビゲーションメニューを閉じる' },
+  ko: { textSize: '글자 크기', textSizeSmall: '작게', textSizeNormal: '보통', textSizeLarge: '크게', textSizeDescription: '인터페이스 전체의 글자 크기를 조정합니다. 선택한 설정은 이 브라우저에 저장됩니다.', openTrending: '트렌드 열기', trendingEmpty: '릴레이가 응답하면 인기 게시물이 여기에 표시됩니다.', more: '더 보기', closeMenu: '탐색 메뉴 닫기' },
+  nl: { textSize: 'Tekstgrootte', textSizeSmall: 'Klein', textSizeNormal: 'Normaal', textSizeLarge: 'Groot', textSizeDescription: 'Pas de tekst in de hele interface aan. Je keuze wordt in deze browser opgeslagen.', openTrending: 'Trends openen', trendingEmpty: 'Populaire berichten verschijnen hier zodra relays reageren.', more: 'Meer', closeMenu: 'Navigatiemenu sluiten' },
+  pt: { textSize: 'Tamanho do texto', textSizeSmall: 'Pequeno', textSizeNormal: 'Normal', textSizeLarge: 'Grande', textSizeDescription: 'Ajuste o texto em toda a interface. Sua escolha será salva neste navegador.', openTrending: 'Ver tendências', trendingEmpty: 'As publicações em alta aparecerão aqui quando os relays responderem.', more: 'Mais', closeMenu: 'Fechar menu de navegação' },
+  ru: { textSize: 'Размер текста', textSizeSmall: 'Маленький', textSizeNormal: 'Обычный', textSizeLarge: 'Большой', textSizeDescription: 'Настройте размер текста во всём интерфейсе. Выбор сохраняется в этом браузере.', openTrending: 'Открыть тренды', trendingEmpty: 'Популярные публикации появятся здесь после ответа ретрансляторов.', more: 'Ещё', closeMenu: 'Закрыть меню навигации' },
+  zh: { textSize: '字体大小', textSizeSmall: '小', textSizeNormal: '标准', textSizeLarge: '大', textSizeDescription: '调整整个界面的文字大小。此选择会保存在当前浏览器中。', openTrending: '查看趋势', trendingEmpty: '中继响应后，热门帖子会显示在这里。', more: '更多', closeMenu: '关闭导航菜单' },
+}
+
 const groupMessages: Record<PostillaLanguage, Record<string, string>> = {
   en: {
     groups:'Groups', you:'You', groupsSubtitle:'NIP-29 relay-based groups', publicKeyPlaceholder:'64-character public key', joinedGroups:'Joined groups', discoverGroups:'Discover', noGroups:'No groups yet', addGroup:'Add group', groupIdentifier:'Group link or relay\'group ID', createGroup:'Create group', createFirstGroup:'Create your first group', groupName:'Group name', groupAbout:'Description', groupRelay:'Group relay URL', join:'Join', leave:'Leave group', deleteGroup:'Delete group', send:'Send', writeMessage:'Write a message…', reply:'Reply', cancel:'Cancel', members:'Members', admins:'Admins', invite:'Create invite', inviteCreated:'Invite link copied', privateGroup:'Private', closedGroup:'Closed', restrictedGroup:'Restricted', hiddenGroup:'Hidden', publicGroup:'Public', editGroup:'Edit group', save:'Save changes', addAdmin:'Add admin', removeMember:'Remove', noMessages:'No messages yet. Start the conversation.', noDescription:'No description', relayUnavailable:'The relay did not confirm the action.', signInGroups:'Sign in to manage your Nostr groups.', loadingGroups:'Loading groups…', groupId:'Group ID', groupCreated:'Group created', groupJoined:'Group joined', groupLeft:'You left the group', confirmDelete:'Delete this group? This action cannot be undone.', discoverEmpty:'No public groups were found on the configured group relays.'
@@ -411,11 +425,12 @@ const relayPreferenceMessages = {
   }
 } satisfies Record<PostillaLanguage, Record<string, string>>;
 
-export type TranslationKey = keyof typeof messages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en
+export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
   const englishMessages = messages.en as Record<string, string>
   const serviceMessages = relayPreferenceMessages[language] as Record<string, string>
-  return serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? key
+  const typographyMessages = textSizeMessages[language] as Record<string, string>
+  return typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? key
 }

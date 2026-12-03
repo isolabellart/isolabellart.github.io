@@ -6,6 +6,7 @@ import {
   Nip07Signer,
   Nip46BunkerSigner,
   ReadOnlySigner,
+  waitForNip07Provider,
   type AuthMethod,
   type FireWispSigner,
   type Nip46ReconnectData,
@@ -74,6 +75,8 @@ function hasVault(): boolean {
   return Boolean(localStorage.getItem(ENCRYPTED_VAULT_KEY))
 }
 
+let restoreInFlight: Promise<void> | null = null
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   signer: null,
   pubkey: null,
@@ -85,40 +88,62 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   openAuthModal: () => set({ authModalOpen: true }),
   closeAuthModal: () => set({ authModalOpen: false }),
 
-  restoreSession: async () => {
-    if (get().signer) return
-    const meta = readMeta()
-    if (!meta) return
-    if (meta.method === 'readonly' && meta.pubkey && isValidHex64(meta.pubkey)) {
-      const signer = new ReadOnlySigner(meta.pubkey)
-      set({ signer, pubkey: signer.pubkey, method: 'readonly' })
-      return
-    }
-    if (meta.method === 'vault') {
-      set({ hasEncryptedVault: hasVault(), authModalOpen: hasVault() })
-      return
-    }
-    if (meta.method === 'nip07' && typeof window !== 'undefined' && window.nostr) {
-      try {
-        const signer = await Nip07Signer.connect()
-        set({ signer, pubkey: signer.pubkey, method: 'nip07' })
-      } catch {
-        // Extension locked or unavailable; stay browse-only until the user signs in.
+  restoreSession: () => {
+    if (get().signer) return Promise.resolve()
+    if (restoreInFlight) return restoreInFlight
+
+    const restore = async () => {
+      const meta = readMeta()
+      if (!meta) return
+
+      if (meta.method === 'readonly' && meta.pubkey && isValidHex64(meta.pubkey)) {
+        const signer = new ReadOnlySigner(meta.pubkey)
+        set({ signer, pubkey: signer.pubkey, method: 'readonly' })
+        return
       }
-      return
-    }
-    if (meta.method === 'bunker') {
-      try {
-        const saved = await loadDeviceSecret('nostr-bunker-session')
-        if (!saved) throw new Error('The saved NIP-46 connection is missing from this browser.')
-        const reconnectData = JSON.parse(saved) as Nip46ReconnectData
-        const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
-        set({ signer, pubkey: signer.pubkey, method: 'bunker', authModalOpen: false })
-      } catch {
-        // Keep the encrypted credential so the user can retry or choose another signer.
-        set({ authModalOpen: true })
+
+      if (meta.method === 'vault') {
+        set({ hasEncryptedVault: hasVault(), authModalOpen: hasVault() })
+        return
+      }
+
+      if (meta.method === 'nip07') {
+        // Allow browser extensions a short window to inject the NIP-07 provider.
+        if (!await waitForNip07Provider()) {
+          set({ authModalOpen: true })
+          return
+        }
+        try {
+          const signer = await Nip07Signer.connect()
+          writeMeta({ method: 'nip07', pubkey: signer.pubkey })
+          set({ signer, pubkey: signer.pubkey, method: 'nip07', authModalOpen: false })
+        } catch {
+          // The extension may be locked or its site permission may need approval.
+          set({ authModalOpen: true })
+        }
+        return
+      }
+
+      if (meta.method === 'bunker') {
+        try {
+          const saved = await loadDeviceSecret('nostr-bunker-session')
+          if (!saved) throw new Error('The saved NIP-46 connection is missing from this browser.')
+          const reconnectData = JSON.parse(saved) as Nip46ReconnectData
+          const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
+          // Also upgrades older encrypted preview records to the reconnectable v2 shape.
+          await saveDeviceSecret('nostr-bunker-session', JSON.stringify(signer.exportReconnectData()))
+          set({ signer, pubkey: signer.pubkey, method: 'bunker', authModalOpen: false })
+        } catch {
+          // Keep the encrypted credential so the user can retry or choose another signer.
+          set({ authModalOpen: true })
+        }
       }
     }
+
+    restoreInFlight = restore().finally(() => {
+      restoreInFlight = null
+    })
+    return restoreInFlight
   },
 
   loginWithNip07: async () => {

@@ -554,29 +554,29 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     if (get().discoveryLoading) return
     set({ discoveryLoading: true, discoveredGroups: [] })
     try {
-      const relays = [...new Set([
+      const relayUrls = [...new Set([
         DEFAULT_COMMUNITY_RELAY,
         ...Object.values(get().rooms).map((room) => room.relayUrl),
       ])]
-      const [metadataEvents, memberEvents] = await Promise.all([
-        nostrPool.query(relays, { kinds: [NIP29.GROUP_METADATA], limit: 200 }, 7000),
-        nostrPool.query(relays, { kinds: [NIP29.GROUP_MEMBERS], limit: 200 }, 7000),
-      ])
-      const membersByKey = new Map<string, string[]>()
-      for (const event of memberEvents) {
-        const groupId = event.tags.find((tag) => tag[0] === 'd' && tag[1])?.[1]
-        if (!groupId) continue
-        membersByKey.set(groupKey(event.tags.find((tag) => tag[0] === 'relay')?.[1] ?? relays[0], groupId), parseGroupMembers(event))
-      }
       const joined = new Set(Object.keys(get().rooms))
       const results: DiscoveredGroup[] = []
-      for (const event of metadataEvents) {
-        const metadata = parseGroupMetadata(event)
-        if (!metadata) continue
-        const relayUrl = relays.find((url) => url === event.relay) ?? DEFAULT_COMMUNITY_RELAY
-        const key = groupKey(relayUrl, metadata.groupId)
-        if (joined.has(key) || results.some((entry) => groupKey(entry.relayUrl, entry.metadata.groupId) === key)) continue
-        results.push({ relayUrl, metadata, members: membersByKey.get(key) ?? [] })
+      for (const relayUrl of relayUrls) {
+        const [metadataEvents, memberEvents] = await Promise.all([
+          nostrPool.query([relayUrl], { kinds: [NIP29.GROUP_METADATA], limit: 200 }, 5000),
+          nostrPool.query([relayUrl], { kinds: [NIP29.GROUP_MEMBERS], limit: 200 }, 5000),
+        ])
+        const membersByGroup = new Map<string, string[]>()
+        for (const event of memberEvents) {
+          const groupId = event.tags.find((tag) => tag[0] === 'd' && tag[1])?.[1]
+          if (groupId) membersByGroup.set(groupId, parseGroupMembers(event))
+        }
+        for (const event of metadataEvents) {
+          const metadata = parseGroupMetadata(event)
+          if (!metadata) continue
+          const key = groupKey(relayUrl, metadata.groupId)
+          if (joined.has(key) || results.some((entry) => groupKey(entry.relayUrl, entry.metadata.groupId) === key)) continue
+          results.push({ relayUrl, metadata, members: membersByGroup.get(metadata.groupId) ?? [] })
+        }
       }
       set({ discoveredGroups: results.sort((a, b) => b.members.length - a.members.length) })
     } catch (error) {

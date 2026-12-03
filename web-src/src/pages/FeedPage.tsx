@@ -373,7 +373,7 @@ export function FeedPage() {
               className="px-5 py-2 rounded-xl bg-[var(--postilla-inset)] hover:bg-[#1e212c] border border-[var(--postilla-border-strong)] text-xs font-medium text-[var(--postilla-secondary)] disabled:opacity-50 flex items-center gap-2 transition cursor-pointer"
             >
               {loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--postilla-accent)]" />}
-              {loadingMore ? '{t(language, 'loadingOlderNotes')}' : 'Load older notes'}
+              {loadingMore ? t(language, 'loadingOlderNotes') : t(language, 'loadOlderNotes')}
             </button>
           )}
         </div>

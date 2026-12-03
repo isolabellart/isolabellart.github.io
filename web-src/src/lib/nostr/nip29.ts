@@ -57,7 +57,7 @@ export function groupKey(relayUrl: string, groupId: string): string {
 }
 
 export function parseGroupIdentifier(input: string): ParsedGroupIdentifier | null {
-  const clean = input.trim()
+  const clean = input.trim().replace(/^nostr:(?=naddr1)/i, '')
   const questionMark = clean.indexOf('?')
   const identifier = questionMark >= 0 ? clean.slice(0, questionMark) : clean
   const parameters = new URLSearchParams(questionMark >= 0 ? clean.slice(questionMark + 1) : '')

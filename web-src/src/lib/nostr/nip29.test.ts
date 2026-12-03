@@ -64,6 +64,11 @@ describe('NIP-29 group protocol helpers', () => {
       groupId: 'atelier',
       inviteCode: 'naddr-invite',
     })
+    expect(parseGroupIdentifier(`nostr:${naddr}?invite=nostr-invite`)).toEqual({
+      relayUrl: 'wss://groups.example.com',
+      groupId: 'atelier',
+      inviteCode: 'nostr-invite',
+    })
     expect(parseGroupIdentifier('not-a-group-link')).toBeNull()
     expect(parseGroupIdentifier("javascript:alert(1)'group")).toBeNull()
   })

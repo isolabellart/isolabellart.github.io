@@ -18,8 +18,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.0",
-    "zustand": "^5.0.5",
-    "@breeztech/breez-sdk-spark": "0.23.1"
+    "zustand": "^5.0.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.7",

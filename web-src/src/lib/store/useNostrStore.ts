@@ -151,6 +151,7 @@ const reactionSeen = new Set<string>()
 const repostSeen = new Set<string>()
 const zapSeen = new Set<string>()
 const seenDmWraps = new Set<string>()
+let dmSessionGeneration = 0
 
 function parseProfileEvent(event: Event): NostrProfile | null {
   try {
@@ -306,6 +307,10 @@ export const useNostrStore = create<NostrState>((set, get) => ({
   },
 
   resetUserState: () => {
+    // Drop DM deduplication state with the account session so the same inbox
+    // history can be restored after logout and a later sign-in.
+    dmSessionGeneration += 1
+    seenDmWraps.clear()
     set((s) => ({
       follows: [],
       userReadRelays: [],
@@ -1008,6 +1013,7 @@ export const useNostrStore = create<NostrState>((set, get) => ({
   subscribeDms: () => {
     const signer = useAuthStore.getState().signer
     if (!signer || !signer.canEncrypt) return () => {}
+    const sessionGeneration = dmSessionGeneration
     const relays = useSettingsStore.getState().dmRelays
     if (relays.length === 0) {
       set({ toastMessage: 'No NIP-17 inbox relays found. Publish your kind 10050 list in Settings to receive private messages.' })
@@ -1019,10 +1025,11 @@ export const useNostrStore = create<NostrState>((set, get) => ({
       {
         onevent: (wrap) => {
           if (seenDmWraps.has(wrap.id)) return
-          seenDmWraps.add(wrap.id)
           void unwrapGiftWrap(wrap, signer)
             .then((dm) => {
-              if (!dm) return
+              // Ignore results from a signer session that ended while decrypting.
+              if (!dm || sessionGeneration !== dmSessionGeneration) return
+              seenDmWraps.add(wrap.id)
               void get().fetchProfiles([dm.peerPubkey])
               set((s) => {
                 if (s.dms.some((existing) => existing.id === dm.id)) return s

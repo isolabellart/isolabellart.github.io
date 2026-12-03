@@ -8,6 +8,7 @@ import {
   ReadOnlySigner,
   type AuthMethod,
   type FireWispSigner,
+  type Nip46ReconnectData,
 } from '../nostr/signer'
 import { createNewMnemonic, derivePrivkeyFromMnemonic, isLikelyMnemonic } from '../crypto/nip06'
 import { decryptNcryptsec, encryptNcryptsec, isNcryptsec } from '../crypto/nip49'

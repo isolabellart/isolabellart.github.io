@@ -1,4 +1,5 @@
 import type { Event, EventTemplate } from 'nostr-tools/pure'
+import * as nip19 from 'nostr-tools/nip19'
 import { sanitizeRelayUrl } from '../sanitize'
 
 export const NIP29 = {
@@ -156,10 +157,18 @@ export function buildChatMessageTemplate(
   }
   const mentionPattern = /nostr:(npub1[a-z0-9]+|nprofile1[a-z0-9]+)/gi
   for (const match of content.matchAll(mentionPattern)) {
-    const value = match[1]
-    if (value.startsWith('npub1')) {
-      // The public key is resolved by the caller when a valid Nostr mention is inserted.
-      continue
+    try {
+      const decoded = nip19.decode(match[1])
+      const pubkey = decoded.type === 'npub'
+        ? decoded.data
+        : decoded.type === 'nprofile'
+          ? decoded.data.pubkey
+          : null
+      if (pubkey && !tags.some((tag) => tag[0] === 'p' && tag[1] === pubkey)) {
+        tags.push(['p', pubkey])
+      }
+    } catch {
+      // Ignore malformed textual mentions. The message itself remains publishable.
     }
   }
   return { kind: NIP29.CHAT_MESSAGE, created_at: Math.floor(Date.now() / 1000), tags, content }

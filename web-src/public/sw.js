@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
             void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
           }
           return response
-        })
+        }).catch(() => cached || Response.error())
         return cached || network
       }),
     )

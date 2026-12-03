@@ -196,6 +196,7 @@ export interface Nip46ReconnectDataV2 {
   mode: 'bunker' | 'nostr-connect'
   clientSecret: string
   bunkerPubkey: string
+  bunkerSecret: string | null
   relays: string[]
   userPubkey: string
 }
@@ -225,6 +226,7 @@ function makeReconnectData(
     mode,
     clientSecret: toHex(clientSk),
     bunkerPubkey: bunker.bp.pubkey,
+    bunkerSecret: bunker.bp.secret,
     relays: [...bunker.bp.relays],
     userPubkey: userPubkey.toLowerCase(),
   }
@@ -373,7 +375,7 @@ export class Nip46BunkerSigner implements FireWispSigner {
         bunker = BunkerSigner.fromBunker(clientSk, {
           pubkey: data.bunkerPubkey,
           relays: [...data.relays],
-          secret: null,
+          secret: data.bunkerSecret,
         }, { pool })
         const pubkey = await bunker.getPublicKey()
         if (pubkey.toLowerCase() !== data.userPubkey.toLowerCase()) {
@@ -394,20 +396,24 @@ export class Nip46BunkerSigner implements FireWispSigner {
       return connected.signer
     }
 
-    const clientSk = fromHex(data.clientSecret)
-    const pool = new SimplePool()
-    let bunker: BunkerSigner | null = null
-    try {
-      bunker = await BunkerSigner.fromURI(clientSk, data.uri, { pool })
-      const pubkey = await bunker.getPublicKey()
-      const reconnectData = makeReconnectData('nostr-connect', bunker, clientSk, pubkey)
-      return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, reconnectData)
-    } catch (error) {
-      try { await bunker?.close() } catch { /* ignore cleanup errors */ }
-      clientSk.fill(0)
-      pool.destroy()
-      throw error
+    if ('uri' in data && data.mode === 'nostr-connect') {
+      const clientSk = fromHex(data.clientSecret)
+      const pool = new SimplePool()
+      let bunker: BunkerSigner | null = null
+      try {
+        bunker = await BunkerSigner.fromURI(clientSk, data.uri, { pool })
+        const pubkey = await bunker.getPublicKey()
+        const reconnectData = makeReconnectData('nostr-connect', bunker, clientSk, pubkey)
+        return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, reconnectData)
+      } catch (error) {
+        try { await bunker?.close() } catch { /* ignore cleanup errors */ }
+        clientSk.fill(0)
+        pool.destroy()
+        throw error
+      }
     }
+
+    throw new Error('Unsupported saved NIP-46 connection format.')
   }
 
   exportReconnectData(): Nip46ReconnectData {

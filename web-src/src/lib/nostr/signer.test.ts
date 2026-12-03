@@ -62,7 +62,10 @@ describe('NIP-07 provider restoration', () => {
     vi.stubGlobal('window', { nostr: undefined })
     const pending = waitForNip07Provider(1_000)
     setTimeout(() => {
-      ;(window as Window & { nostr?: unknown }).nostr = {}
+      ;(window as Window).nostr = {
+        getPublicKey: async () => 'a'.repeat(64),
+        signEvent: async () => ({}) as never,
+      }
     }, 150)
     await vi.advanceTimersByTimeAsync(200)
     await expect(pending).resolves.toBe(true)
@@ -86,6 +89,7 @@ describe('NIP-46 session lifecycle', () => {
       mode: 'nostr-connect' as const,
       clientSecret: '12'.repeat(32),
       bunkerPubkey: remotePubkey,
+      bunkerSecret: 'pairing-secret',
       relays: ['wss://relay.example'],
       userPubkey,
     }
@@ -94,7 +98,7 @@ describe('NIP-46 session lifecycle', () => {
 
     expect(mocks.fromBunker).toHaveBeenCalledWith(
       expect.any(Uint8Array),
-      { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: null },
+      { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: 'pairing-secret' },
       { pool: expect.any(Object) },
     )
     expect(mocks.fromURI).not.toHaveBeenCalled()

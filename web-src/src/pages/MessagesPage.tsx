@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { useSearchParams } from 'react-router-dom'
 import * as nip19 from 'nostr-tools/nip19'
 import { ArrowLeft, Lock, Mail, Send, ShieldCheck, Eye, Plus } from 'lucide-react'
@@ -12,6 +14,7 @@ const URL_RE = /(https?:\/\/[^\s]+)/g
 const IMG_RE = /\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i
 
 export function MessagesPage() {
+  const language = useSettingsStore((s) => s.language)
   const [searchParams, setSearchParams] = useSearchParams()
   const signer = useAuthStore((s) => s.signer)
   const pubkey = useAuthStore((s) => s.pubkey)
@@ -103,7 +106,7 @@ export function MessagesPage() {
     return (
       <div className="p-10 text-center space-y-3">
         <Lock className="w-8 h-8 mx-auto text-[var(--postilla-accent)]" />
-        <h1 className="text-lg font-bold">NIP-17 Encrypted Messages</h1>
+        <h1 className="text-lg font-bold">{t(language, 'messagesTitle')}</h1>
         <p className="text-sm text-[var(--postilla-secondary)] max-w-md mx-auto">
           Sign in with a NIP-44 capable browser extension, NIP-46 Bunker (Amber), or your key to
           read and send seal-verified encrypted DMs.
@@ -141,7 +144,7 @@ export function MessagesPage() {
           value={newPeerInput}
           onChange={(e) => setNewPeerInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && startConversation()}
-          placeholder="New DM: paste npub1… or hex pubkey"
+          placeholder={t(language, 'newDmPlaceholder')}
           className="flex-1 px-3 py-1.5 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
         />
         <button
@@ -166,7 +169,7 @@ export function MessagesPage() {
           } sm:w-56 border-r border-[var(--postilla-border)] overflow-y-auto shrink-0`}
         >
           {threads.length === 0 ? (
-            <p className="p-4 text-xs text-[var(--postilla-secondary)]">No encrypted chats yet.</p>
+            <p className="p-4 text-xs text-[var(--postilla-secondary)]">{t(language, 'noChats')}</p>
           ) : (
             threads.map((t) => {
               const p = profiles[t.peer]
@@ -282,7 +285,7 @@ export function MessagesPage() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && void handleSend()}
-                  placeholder="Write an encrypted message…"
+                  placeholder={t(language, 'writeEncryptedMessage')}
                   className="flex-1 px-3 py-2 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)] text-sm focus:outline-none focus:border-[var(--postilla-accent)]"
                 />
                 <button

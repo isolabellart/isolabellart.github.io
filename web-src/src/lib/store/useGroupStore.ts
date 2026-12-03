@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Event, EventTemplate } from 'nostr-tools/pure'
 import type { SubCloser } from 'nostr-tools/pool'
 import { nostrPool } from '../nostr/pool'
+import { loadCachedGroupMessages, saveCachedGroupMessage } from '../storage/groupMessageCache'
 import { sanitizeRelayUrl } from '../sanitize'
 import { useAuthStore } from './useAuthStore'
 import { useSettingsStore } from './useSettingsStore'
@@ -326,6 +327,23 @@ export const useGroupStore = create<GroupState>((set, get) => ({
       set({ rooms })
       persistRooms(rooms)
     }
+    const currentOwner = ownerPubkey
+    if (currentOwner) {
+      void loadCachedGroupMessages(currentOwner, relay, groupId)
+        .then((cached) => {
+          const current = get().rooms[key]
+          if (!current || cached.length === 0) return
+          const merged = new Map([...cached, ...current.messages].map((message) => [message.id, message]))
+          const messages = [...merged.values()]
+            .sort((a, b) => a.createdAt - b.createdAt)
+            .slice(-MAX_MESSAGES_PER_GROUP)
+          const rooms = { ...get().rooms, [key]: { ...current, messages, lastMessageAt: Math.max(current.lastMessageAt, messages.at(-1)?.createdAt ?? 0) } }
+          set({ rooms })
+        })
+        .catch(() => {
+          // A missing or unavailable local cache never blocks relay history.
+        })
+    }
     const add = (subscription: SubCloser) => {
       const existing = subscriptions.get(key) ?? []
       subscriptions.set(key, [...existing, subscription])
@@ -367,6 +385,12 @@ export const useGroupStore = create<GroupState>((set, get) => ({
           },
         }
         set({ rooms })
+        const messageOwner = ownerPubkey
+        if (messageOwner) {
+          void saveCachedGroupMessage(messageOwner, relay, groupId, incoming).catch(() => {
+            // Keep the live group usable when IndexedDB is disabled or full.
+          })
+        }
       },
     })
     add(messages)
@@ -460,7 +484,6 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     if (metadata?.isClosed && !inviteCode) {
       throw new Error('This group is closed. An invite code is required.')
     }
-    get().subscribeGroup(relay, groupId)
     const event = buildJoinTemplate(groupId, inviteCode)
     await signAndPublish(relay, event)
     await get().addGroup(relay, groupId, metadata?.name ?? undefined)

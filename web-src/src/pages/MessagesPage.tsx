@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as nip19 from 'nostr-tools/nip19'
-import { ArrowLeft, Lock, Mail, Send, ShieldCheck, Eye, Plus, Languages, Loader2 } from 'lucide-react'
+import { ArrowLeft, Lock, Mail, Send, ShieldCheck, Eye, Plus } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { sanitizeHttpUrl } from '../lib/sanitize'
-import { translateTextWithDeepL } from '../lib/translation/deepl'
 import { Avatar } from '../components/Avatar'
 
 const URL_RE = /(https?:\/\/[^\s]+)/g
@@ -31,25 +30,6 @@ export function MessagesPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [revealedUrls, setRevealedUrls] = useState<Record<string, boolean>>({})
-  const [translated, setTranslated] = useState<Record<string, string>>({})
-  const [showTranslated, setShowTranslated] = useState<Record<string, boolean>>({})
-  const [translatingId, setTranslatingId] = useState<string | null>(null)
-  const [translationError, setTranslationError] = useState<string | null>(null)
-
-  const translateMessage = async (message: typeof activeMessages[number]) => {
-    const key = (() => { try { return sessionStorage.getItem('postilla_deepl_api_key') || '' } catch { return '' } })()
-    if (!key) { setTranslationError('Add your DeepL API key in Settings first.'); return }
-    if (translated[message.id]) { setShowTranslated(v => ({ ...v, [message.id]: !v[message.id] })); return }
-    setTranslatingId(message.id); setTranslationError(null)
-    try {
-      const target = (() => { try { return sessionStorage.getItem('postilla_deepl_target') || 'IT' } catch { return 'IT' } })()
-      const result = await translateTextWithDeepL(message.content, key, target)
-      setTranslated(v => ({ ...v, [message.id]: result }))
-      setShowTranslated(v => ({ ...v, [message.id]: true }))
-    } catch (e) { setTranslationError(e instanceof Error ? e.message : String(e)) }
-    finally { setTranslatingId(null) }
-  }
-
   useEffect(() => {
     const paramPeer = searchParams.get('peer')
     if (paramPeer) {
@@ -248,7 +228,6 @@ export function MessagesPage() {
                     `${selectedPeer.slice(0, 12)}…`}
                 </span>
               </div>
-              {translationError && <div className="px-4 py-2 text-xs text-red-300">{translationError}</div>}
               <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
                 {activeMessages.map((m) => {
                   const mine = m.senderPubkey === pubkey?.toLowerCase()
@@ -268,11 +247,6 @@ export function MessagesPage() {
                         }`}
                       >
                         {m.content}
-                        <button onClick={() => void translateMessage(m)} disabled={translatingId === m.id} className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-current/20 px-2 py-1 text-[11px] opacity-80 hover:opacity-100 disabled:opacity-50">
-                          {translatingId === m.id ? <Loader2 className="h-3 w-3 animate-spin"/> : <Languages className="h-3 w-3"/>}
-                          {translatingId === m.id ? 'Translating…' : showTranslated[m.id] ? 'Show original only' : 'Translate'}
-                        </button>
-                        {showTranslated[m.id] && translated[m.id] && <p className="mt-2 border-t border-current/20 pt-2 text-sm">{translated[m.id]}</p>}
                         {urls.map((imgUrl) => {
                           const show = dmAutoLoadMedia || revealedUrls[imgUrl]
                           return show ? (

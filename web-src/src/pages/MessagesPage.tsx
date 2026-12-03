@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../lib/i18n'
-import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { useSearchParams } from 'react-router-dom'
 import * as nip19 from 'nostr-tools/nip19'
 import { ArrowLeft, Lock, Mail, Send, ShieldCheck, Eye, Plus } from 'lucide-react'

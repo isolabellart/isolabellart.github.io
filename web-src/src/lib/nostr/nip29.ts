@@ -184,8 +184,8 @@ export function buildMetadataTemplate(
   metadata: Partial<Omit<GroupMetadata, 'groupId'>>,
 ): EventTemplate {
   const tags: string[][] = []
-  if (metadata.name !== undefined) tags.push(['name', metadata.name])
-  if (metadata.about !== undefined) tags.push(['about', metadata.about])
+  if (metadata.name !== undefined && metadata.name !== null) tags.push(['name', metadata.name])
+  if (metadata.about !== undefined && metadata.about !== null) tags.push(['about', metadata.about])
   if (metadata.picture !== undefined && metadata.picture) tags.push(['picture', metadata.picture])
   if (metadata.isPrivate !== undefined) tags.push([metadata.isPrivate ? 'private' : 'public'])
   if (metadata.isClosed !== undefined) tags.push([metadata.isClosed ? 'closed' : 'open'])

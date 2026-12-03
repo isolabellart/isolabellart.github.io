@@ -125,11 +125,11 @@ export function MessagesPage() {
       <div className="px-4 py-3 border-b border-[var(--postilla-border)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Mail className="w-4 h-4 text-[var(--postilla-accent)]" />
-          <h1 className="font-bold text-base">Encrypted DMs (NIP-17)</h1>
+          <h1 className="font-bold text-base">{t(language, 'encryptedMessagesTitle')}</h1>
         </div>
         <span
           className="text-[11px] text-emerald-400 flex items-center gap-1"
-          title="All messages require verified kind-13 seal signature matching rumor author"
+          title={t(language, 'sealVerified')}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
           Seal-verified
@@ -150,7 +150,7 @@ export function MessagesPage() {
           onClick={startConversation}
           className="px-3 py-1.5 rounded-xl bg-[var(--postilla-inset)] hover:bg-[#262936] text-xs font-medium flex items-center gap-1 cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" /> Chat
+          <Plus className="w-3.5 h-3.5" /> {t(language, 'chat')}
         </button>
       </div>
 

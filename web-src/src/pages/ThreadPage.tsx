@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { Event } from 'nostr-tools/pure'
 import { ArrowLeft, Loader2 } from 'lucide-react'
@@ -10,6 +12,7 @@ import { NoteCard } from '../components/NoteCard'
 import { Composer } from '../components/Composer'
 
 export function ThreadPage() {
+  const language = useSettingsStore((s) => s.language)
   const { eventId } = useParams<{ eventId: string }>()
   const navigate = useNavigate()
   const focusEvent = useNostrStore((s) => (eventId ? s.events[eventId] : undefined))
@@ -114,7 +117,7 @@ export function ThreadPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="font-bold text-base">Thread</h1>
+        <h1 className="font-bold text-base">{t(language, 'thread')}</h1>
       </div>
 
       {rootEvent && (
@@ -136,7 +139,7 @@ export function ThreadPage() {
           </div>
           <Composer
             replyTo={focusEvent}
-            placeholder="Write a reply…"
+            placeholder={t(language, 'writeReply')}
             compact
             onPublished={(ev) => setReplies((prev) => [...prev, ev])}
           />

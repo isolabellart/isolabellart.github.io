@@ -232,7 +232,7 @@ const authMessages: Record<PostillaLanguage, Record<string, string>> = {
   zh:{composerPlaceholder:'你现在在想什么？',watchOnlyMode:'当前为只读模式。使用 NIP-07、Bunker 或密钥登录后即可发布。',readOnlyMode:'你正在以只读模式浏览 Postilla。登录后才能发布、点赞或上传媒体。',signInToPost:'登录以发布',hideReplies:'隐藏回复',showReplies:'显示回复',pause:'暂停',enable:'启用',refreshFeed:'从中继刷新动态',noOlderNotes:'这些中继上没有更早的笔记',loadingOlderNotes:'正在加载更早的笔记…',loadOlderNotes:'加载更早的笔记',noProfileMedia:'此个人资料没有照片或视频。',noProfileReplies:'未加载回复。',noProfileNotes:'未找到公开笔记。',sendEncryptedDm:'发送加密 NIP-17 私信',muteUser:'屏蔽用户',unmuteUser:'取消屏蔽用户',repostedBy:'转发者',noteActions:'笔记操作',muteAuthor:'屏蔽作者',copyNoteId:'复制笔记 ID',searchPlaceholder:'搜索 #标签、文本、npub1… 或 note1…',go:'搜索',bookmarksHint:'点击任意笔记上的书签图标，即可将其保存在这里。',chat:'聊天',sealVerified:'Seal 已验证',backupExplainer:'Nostr 不提供密码重置功能。继续之前，请保存 12 词恢复短语，或导出受密码保护的 ncryptsec1 备份。',backupAcknowledgement:'我已安全保存恢复短语或加密备份，并理解 Postilla 无法恢复我的密钥。',requiredNcryptsecPassphrase:'输入 ncryptsec 密码短语（必填）',optionalBip39Passphrase:'可选 BIP-39 密码短语',signInAction:'登录',createIdentityHelp:'使用与 Postilla Android 和 Amber 兼容的 12 词 BIP-39 恢复短语生成新的自主 Nostr 身份。无需邮箱、手机号或 Google 账号。',qrCopied:'已复制 Nostr Connect URI',qrCopy:'复制 nostrconnect:// URI',copiedPhrase:'已复制 12 词恢复短语',copyRecoveryPhrase:'复制 12 词恢复短语',optionalNip49:'可选：导出加密的 NIP-49 备份（ncryptsec1）',encrypt:'加密',copied:'已复制',copy:'复制',continuePostilla:'继续使用 Postilla',unlockSavedKey:'解锁已保存的加密密钥',unlock:'解锁',extensionTab:'扩展程序',bunkerTab:'Bunker',keyTab:'密钥 / npub',newTab:'新建',extensionHelp:'网页端建议使用 NIP-07 Nostr 浏览器扩展（Alby、nos2x 或 Flamingo）登录。你的私钥不会传递给此页面。',connectExtension:'连接浏览器扩展（NIP-07）',bunkerHelp:'使用 NIP-46 Nostr Connect，将私钥安全保存在手机（Amber）或 nsec.app 中。',connect:'连接',scanWithAmber:'使用 Amber / 手机签名器扫描二维码',waitingApproval:'正在等待 Amber 批准…',keyInputHelp:'输入加密的 ncryptsec1 备份、12/24 个单词的恢复短语、nsec1 密钥，或用于只读模式的 npub1 公钥。',enterKey:'继续',saveEncryptedVault:'在此设备上保存加密保险库',createNewIdentity:'生成新身份',recommendedForWeb:'推荐用于浏览器',vaultSaved:'加密密钥已保存在此浏览器中。'}
 }
 
-const relayPreferenceMessages: Record<PostillaLanguage, Record<string, string>> = {
+const relayPreferenceMessages = {
   "en": {
     "serviceListsTitle": "Nostr service lists",
     "serviceListsDescription": "Read/write relays use NIP-65. Private-message inbox relays use NIP-17 kind 10050. Blossom servers use kind 10063. Search relays use kind 10007. These lists are separate: Blossom URLs are never treated as Nostr relays.",
@@ -409,12 +409,13 @@ const relayPreferenceMessages: Record<PostillaLanguage, Record<string, string>> 
     "broadcastServiceLists": "发布 Nostr 列表",
     "broadcastingServiceLists": "正在发布…"
   }
-};
+} satisfies Record<PostillaLanguage, Record<string, string>>;
 
 export type TranslationKey = keyof typeof messages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
   const englishMessages = messages.en as Record<string, string>
-  return relayPreferenceMessages[language][key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? relayPreferenceMessages.en[key] ?? key
+  const serviceMessages = relayPreferenceMessages[language] as Record<string, string>
+  return serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? key
 }

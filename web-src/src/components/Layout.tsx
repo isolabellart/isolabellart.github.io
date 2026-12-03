@@ -1,7 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
-  Flame,
   FileText,
   Search,
   Bell,
@@ -13,8 +12,9 @@ import {
   LogOut,
   LogIn,
   Cpu,
-  ExternalLink,
   Radio,
+  MoreHorizontal,
+  TrendingUp,
   ShoppingBag,
   Video,
   Users,
@@ -23,7 +23,6 @@ import {
   ANDROID_APP_URL,
   DEFAULT_BLOSSOM_PRIMARY,
   FIREWISP_RELAY,
-  ZAPSTORE_URL,
 } from '../lib/constants'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
@@ -33,6 +32,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { t } from '../lib/i18n'
 import { useGroupStore } from '../lib/store/useGroupStore'
+import { evaluateNoteSpam, isTopLevelNote } from '../lib/nostr/spamFilter'
 
 export function Layout({ children }: { children: ReactNode }) {
   const pubkey = useAuthStore((s) => s.pubkey)
@@ -41,8 +41,18 @@ export function Layout({ children }: { children: ReactNode }) {
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const dms = useNostrStore((s) => s.dms)
   const groupRooms = useGroupStore((s) => s.rooms)
+  const trendingFeedIds = useNostrStore((s) => s.trendingFeedIds)
+  const events = useNostrStore((s) => s.events)
+  const profiles = useNostrStore((s) => s.profiles)
+  const deletedEventIds = useNostrStore((s) => s.deletedEventIds)
+  const follows = useNostrStore((s) => s.follows)
+  const isEventMuted = useNostrStore((s) => s.isEventMuted)
+  const subscribeFeed = useNostrStore((s) => s.subscribeFeed)
+  const activeFeedTab = useNostrStore((s) => s.activeFeedTab)
+  const setActiveFeedTab = useNostrStore((s) => s.setActiveFeedTab)
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([])
   const [readDmIds, setReadDmIds] = useState<string[]>([])
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const notificationReadKey = pubkey ? `postilla_web_read_notifications_v1_${pubkey}` : ''
   const dmReadKey = pubkey ? `postilla_web_read_dms_v1_${pubkey}` : ''
 
@@ -84,6 +94,33 @@ export function Layout({ children }: { children: ReactNode }) {
     try { localStorage.setItem(dmReadKey, JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
   }, [location.pathname, pubkey, dms, readDmIds, dmReadKey])
 
+  useEffect(() => {
+    if (location.pathname === '/' && activeFeedTab === 'trending') return
+    return subscribeFeed('trending')
+  }, [location.pathname, activeFeedTab, subscribeFeed])
+
+  const trendingPosts = useMemo(() => {
+    const followSet = new Set(follows.map((follow) => follow.toLowerCase()))
+    const seenContentAuthors = new Map<string, Set<string>>()
+    const authorCounts = new Map<string, number>()
+    const selected = []
+    for (const id of trendingFeedIds) {
+      const event = events[id]
+      if (!event || event.kind !== 1 || deletedEventIds[id] || isEventMuted(event) || !isTopLevelNote(event)) continue
+      const verdict = evaluateNoteSpam(event, {
+        myPubkey: pubkey,
+        follows: followSet,
+        seenContentAuthors,
+        authorCounts,
+        maxPerAuthor: 1,
+      })
+      if (verdict.isSpam) continue
+      selected.push(event)
+      if (selected.length === 4) break
+    }
+    return selected
+  }, [trendingFeedIds, events, deletedEventIds, isEventMuted, follows, pubkey])
+
   const unreadNotifications = notificationIds.filter((id) => !readNotificationIds.includes(id)).length
   const unreadDms = dms.filter((message) => message.senderPubkey !== pubkey?.toLowerCase() && !readDmIds.includes(message.id)).length
   const unreadGroups = Object.values(groupRooms).reduce((total, room) => total + room.unreadCount, 0)
@@ -100,18 +137,20 @@ export function Layout({ children }: { children: ReactNode }) {
   const totalCount = Math.max(Object.keys(relayStatuses).length, 1)
 
   const navItems = [
-    { to: '/', label: t(language, 'feed'), icon: Flame, end: true, badge: 0 },
-    { to: '/search', label: t(language, 'search'), icon: Search, badge: 0 },
+    { to: '/', label: t(language, 'feed'), icon: null, dot: true, end: true, badge: 0 },
+    ...(pubkey ? [{ to: `/p/${pubkey}`, label: t(language, 'profile'), icon: User, badge: 0 }] : []),
     { to: '/notifications', label: t(language, 'notifications'), icon: Bell, badge: unreadNotifications },
     { to: '/messages', label: t(language, 'messages'), icon: Mail, badge: unreadDms },
-    { to: '/groups', label: t(language, 'groups'), icon: Users, badge: unreadGroups },
-    { to: '/bookmarks', label: t(language, 'bookmarks'), icon: Bookmark, badge: 0 },
-    ...(pubkey ? [{ to: `/p/${pubkey}`, label: t(language, 'profile'), icon: User, badge: 0 }] : []),
-    { to: '/settings', label: t(language, 'settings'), icon: Settings, badge: 0 },
     { to: '/articles', label: t(language, 'articles'), icon: FileText, badge: 0 },
     { to: '/marketplace', label: t(language, 'marketplace'), icon: ShoppingBag, badge: 0 },
     { to: '/videos', label: t(language, 'videos'), icon: Video, badge: 0 },
+    { to: '/groups', label: t(language, 'groups'), icon: Users, badge: unreadGroups },
+    { to: '/bookmarks', label: t(language, 'bookmarks'), icon: Bookmark, badge: 0 },
+    { to: '/search', label: t(language, 'search'), icon: Search, badge: 0 },
+    { to: '/settings', label: t(language, 'settings'), icon: Settings, badge: 0 },
   ]
+  const mobilePrimaryItems = navItems.filter(({ to }) => ['/', '/notifications', '/messages', '/search'].includes(to))
+  const mobileOverflowItems = navItems.filter(({ to }) => !['/', '/notifications', '/messages', '/search'].includes(to))
 
   return (
     <div className="min-h-screen bg-[var(--postilla-bg)] text-[var(--postilla-text)] flex justify-center">
@@ -128,7 +167,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
 
             <nav className="space-y-1">
-              {navItems.map(({ to, label, icon: Icon, end, badge }) => (
+              {navItems.map(({ to, label, icon: Icon, dot, end, badge }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -141,7 +180,11 @@ export function Layout({ children }: { children: ReactNode }) {
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4" />
+                  {dot ? (
+                    <span aria-hidden="true" className="w-4 h-4 rounded-full bg-[var(--postilla-accent)] shrink-0" />
+                  ) : Icon ? (
+                    <Icon className="w-4 h-4" />
+                  ) : null}
                   <span className="min-w-0 flex-1">{label}</span>
                   {badge > 0 && (
                     <span aria-label={`${badge} unread`} className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--postilla-accent)] text-[#1B1916] text-[10px] font-bold flex items-center justify-center">
@@ -282,32 +325,46 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] space-y-2.5">
-            <h3 className="font-semibold text-sm text-white">{t(language, 'postillaAndroid')}</h3>
-            <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed">
-              {t(language, 'androidDescription')}
-            </p>
-            <div className="flex flex-col gap-2 pt-1">
-              <a
-                href={ANDROID_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-2 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] text-xs font-semibold text-center text-white flex items-center justify-center gap-1.5"
+          <section className="p-4 rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-[var(--postilla-accent)]" />
+                {t(language, 'trending')}
+              </h3>
+              <Link
+                to="/"
+                onClick={() => setActiveFeedTab('trending')}
+                className="text-xs text-[var(--postilla-accent)] hover:underline"
               >
-                <Smartphone className="w-3.5 h-3.5" />
-                {t(language, 'getOnZapstore')}
-              </a>
-              <a
-                href={ZAPSTORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-2 rounded-xl bg-[var(--postilla-inset)] hover:bg-[#262936] text-xs font-medium text-center text-[var(--postilla-secondary)] flex items-center justify-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                {t(language, 'alsoOnZapstore')}
-              </a>
+                {t(language, 'openTrending')}
+              </Link>
             </div>
-          </div>
+            {trendingPosts.length > 0 ? (
+              <div className="divide-y divide-[var(--postilla-border)]">
+                {trendingPosts.map((event) => {
+                  const author = profiles[event.pubkey]
+                  return (
+                    <Link
+                      key={event.id}
+                      to={`/e/${event.id}`}
+                      className="block py-2.5 first:pt-0 last:pb-0 space-y-1 hover:opacity-80"
+                    >
+                      <span className="text-xs font-semibold text-[var(--postilla-text)]">
+                        {author?.display_name || author?.name || `${event.pubkey.slice(0, 8)}…`}
+                      </span>
+                      <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed line-clamp-3 break-words">
+                        {event.content.trim().slice(0, 150)}
+                      </p>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed">
+                {t(language, 'trendingEmpty')}
+              </p>
+            )}
+          </section>
 
           <footer className="text-[11px] text-[#6f6d66] px-1 space-y-1">
             <div>Zero analytics · Zero trackers · Zero Google Sign-In</div>
@@ -318,35 +375,57 @@ export function Layout({ children }: { children: ReactNode }) {
         </aside>
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--postilla-bg)]/95 backdrop-blur-md border-t border-[var(--postilla-border)] flex justify-around py-2">
-        {[
-          { to: '/', icon: Flame, label: t(language, 'feed'), end: true, badge: 0 },
-          { to: '/search', icon: Search, label: t(language, 'search'), badge: 0 },
-          { to: '/notifications', icon: Bell, label: t(language, 'notifications'), badge: unreadNotifications },
-          { to: '/messages', icon: Mail, label: t(language, 'messages'), badge: unreadDms },
-          { to: '/groups', icon: Users, label: t(language, 'groups'), badge: unreadGroups },
-          { to: '/settings', icon: Settings, label: t(language, 'settings'), badge: 0 },
-          { to: '/marketplace', icon: ShoppingBag, label: t(language, 'marketplace'), badge: 0 },
-          { to: '/videos', icon: Video, label: t(language, 'videos'), badge: 0 },
-        ].map(({ to, icon: Icon, label, end, badge }) => (
+      {/* Mobile overflow menu: the bottom bar stays compact, every section remains reachable. */}
+      {mobileMenuOpen && (
+        <>
+          <button
+            type="button"
+            aria-label={t(language, 'closeMenu')}
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden fixed inset-0 z-40 bg-black/25"
+          />
+          <div className="md:hidden fixed bottom-[64px] inset-x-3 z-50 grid grid-cols-2 gap-1.5 p-3 rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] shadow-2xl">
+            {mobileOverflowItems.map(({ to, label, icon: Icon, dot, badge }) => (
+              <NavLink
+                key={to}
+                to={to}
+                onClick={() => setMobileMenuOpen(false)}
+                className={({ isActive }) => `flex items-center gap-2.5 min-w-0 px-3 py-2.5 rounded-xl text-sm font-medium ${isActive ? 'bg-[var(--postilla-accent)]/15 text-[var(--postilla-accent)]' : 'text-[var(--postilla-secondary)] hover:bg-white/5'}`}
+              >
+                {dot ? <span aria-hidden="true" className="w-4 h-4 rounded-full bg-[var(--postilla-accent)] shrink-0" /> : Icon ? <Icon className="w-4 h-4 shrink-0" /> : null}
+                <span className="truncate flex-1">{label}</span>
+                {badge > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--postilla-accent)] text-[#1B1916] text-[10px] font-bold flex items-center justify-center">{badge > 99 ? '99+' : badge}</span>}
+              </NavLink>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Compact mobile navigation */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[var(--postilla-bg)]/95 backdrop-blur-md border-t border-[var(--postilla-border)] grid grid-cols-5 py-2">
+        {mobilePrimaryItems.map(({ to, label, icon: Icon, dot, end, badge }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 text-[10px] px-2 py-0.5 ${
-                isActive ? 'text-[var(--postilla-accent)]' : 'text-[var(--postilla-secondary)]'
-              }`
-            }
+            className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 min-w-0 text-[10px] ${isActive ? 'text-[var(--postilla-accent)]' : 'text-[var(--postilla-secondary)]'}`}
           >
             <span className="relative">
-              <Icon className="w-5 h-5" />
+              {dot ? <span aria-hidden="true" className="block w-5 h-5 rounded-full bg-[var(--postilla-accent)]" /> : Icon ? <Icon className="w-5 h-5" /> : null}
               {badge > 0 && <span aria-label={`${badge} unread`} className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[var(--postilla-accent)] text-[#1B1916] text-[9px] font-bold flex items-center justify-center">{badge > 99 ? '99+' : badge}</span>}
             </span>
-            <span>{label}</span>
+            <span className="truncate max-w-full px-1">{label}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-0 text-[10px] ${mobileMenuOpen ? 'text-[var(--postilla-accent)]' : 'text-[var(--postilla-secondary)]'}`}
+        >
+          <MoreHorizontal className="w-5 h-5" />
+          <span>{t(language, 'more')}</span>
+        </button>
       </nav>
 
       {/* PoW Mining Status Pill */}

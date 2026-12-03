@@ -33,6 +33,7 @@ function fakeBunker() {
     bp: { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: 'pairing-secret' },
     connect: vi.fn().mockResolvedValue(undefined),
     getPublicKey: vi.fn().mockResolvedValue(userPubkey),
+    switchRelays: vi.fn().mockResolvedValue(false),
     close: vi.fn().mockResolvedValue(undefined),
     signEvent: vi.fn(),
     nip44Encrypt: vi.fn(),
@@ -101,6 +102,7 @@ describe('NIP-46 session lifecycle', () => {
       { pool: expect.any(Object) },
     )
     expect(mocks.fromURI).not.toHaveBeenCalled()
+    expect(bunker.switchRelays).toHaveBeenCalledOnce()
     expect(signer.pubkey).toBe(userPubkey)
     signer.destroy()
   })

@@ -269,6 +269,8 @@ export class Nip46BunkerSigner implements FireWispSigner {
       bunker = BunkerSigner.fromBunker(clientSk, bp, { pool })
       await bunker.connect()
       const pubkey = await bunker.getPublicKey()
+      // Let the remote signer select the preferred relay set for this session.
+      await bunker.switchRelays()
       const reconnectData = makeReconnectData('bunker', bunker, clientSk, pubkey)
       return {
         signer: new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, reconnectData),
@@ -381,7 +383,10 @@ export class Nip46BunkerSigner implements FireWispSigner {
         if (pubkey.toLowerCase() !== data.userPubkey.toLowerCase()) {
           throw new Error('The saved NIP-46 session returned a different Nostr account.')
         }
-        return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, data)
+        // The remote signer remains authoritative for relay selection after restore.
+        await bunker.switchRelays()
+        const reconnectData = makeReconnectData(data.mode, bunker, clientSk, pubkey)
+        return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, reconnectData)
       } catch (error) {
         clientSk.fill(0)
         try { await bunker?.close() } catch { /* ignore cleanup errors */ }

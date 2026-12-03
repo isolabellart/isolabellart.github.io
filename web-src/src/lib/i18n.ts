@@ -119,5 +119,7 @@ const groupMessages: Record<PostillaLanguage, Record<string, string>> = {
 export type TranslationKey = keyof typeof messages.en | keyof typeof groupMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
-  return messages[language]?.[key] ?? groupMessages[language]?.[key] ?? messages.en[key] ?? groupMessages.en[key] ?? key
+  const localeMessages = messages[language] as Record<string, string>
+  const englishMessages = messages.en as Record<string, string>
+  return localeMessages[key] ?? groupMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? key
 }

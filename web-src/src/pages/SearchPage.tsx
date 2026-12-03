@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { t } from '../lib/i18n'
 import * as nip19 from 'nostr-tools/nip19'
 import type { Event } from 'nostr-tools/pure'
 import { Search, Loader2 } from 'lucide-react'
@@ -9,6 +10,7 @@ import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { NoteCard } from '../components/NoteCard'
 
 export function SearchPage() {
+  const language = useSettingsStore((s) => s.language)
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const ingestEvent = useNostrStore((s) => s.ingestEvent)
@@ -124,7 +126,7 @@ export function SearchPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search #hashtag, text, npub1…, or note1…"
+              placeholder={t(language, 'searchPlaceholder')}
               className="w-full pl-10 pr-3 py-2 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] text-sm focus:outline-none focus:border-[var(--postilla-accent)]"
             />
           </div>

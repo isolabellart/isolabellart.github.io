@@ -125,9 +125,9 @@ export async function loadDeviceSecret(id: string): Promise<string | null> {
   const key = await getDeviceKey(database)
   try {
     const decrypted = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: decodeBase64(record.iv) },
+      { name: 'AES-GCM', iv: toArrayBuffer(decodeBase64(record.iv)) },
       key,
-      decodeBase64(record.ciphertext),
+      toArrayBuffer(decodeBase64(record.ciphertext)),
     )
     return decoder.decode(decrypted)
   } catch {

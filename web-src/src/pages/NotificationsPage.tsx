@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { Link } from 'react-router-dom'
 import { Bell, Heart, Repeat2, MessageCircle, Zap, Loader2 } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
@@ -15,6 +17,7 @@ function formatRelative(unixSec: number): string {
 }
 
 export function NotificationsPage() {
+  const language = useSettingsStore((s) => s.language)
   const pubkey = useAuthStore((s) => s.pubkey)
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const notificationIds = useNostrStore((s) => s.notificationIds)
@@ -30,7 +33,7 @@ export function NotificationsPage() {
     return (
       <div className="p-10 text-center space-y-3">
         <Bell className="w-8 h-8 mx-auto text-[var(--postilla-accent)]" />
-        <h1 className="text-lg font-bold">Notifications</h1>
+        <h1 className="text-lg font-bold">{t(language, 'notificationsTitle')}</h1>
         <p className="text-sm text-[var(--postilla-secondary)]">Sign in to see replies, likes, reposts, and zaps.</p>
         <button
           onClick={openAuthModal}
@@ -45,7 +48,7 @@ export function NotificationsPage() {
   return (
     <div>
       <div className="sticky top-[52px] md:top-0 z-20 bg-[var(--postilla-bg)]/90 backdrop-blur-md border-b border-[var(--postilla-border)] px-4 py-3.5">
-        <h1 className="font-bold text-base">Notifications</h1>
+        <h1 className="font-bold text-base">{t(language, 'notificationsTitle')}</h1>
       </div>
 
       {loading && notificationIds.length === 0 ? (
@@ -53,7 +56,7 @@ export function NotificationsPage() {
           <Loader2 className="w-6 h-6 animate-spin text-[var(--postilla-accent)]" />
         </div>
       ) : notificationIds.length === 0 ? (
-        <div className="p-12 text-center text-sm text-[var(--postilla-secondary)]">No notifications yet.</div>
+        <div className="p-12 text-center text-sm text-[var(--postilla-secondary)]">{t(language, 'noNotifications')}</div>
       ) : (
         notificationIds.map((id) => {
           const ev = events[id]

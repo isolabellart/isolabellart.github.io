@@ -5,3 +5,7 @@
 .ember-gradient{background:var(--postilla-accent)}
 .postilla-wordmark-light{display:block}.postilla-wordmark-dark{display:none}
 :root[data-theme="light"] .postilla-wordmark-light{display:none}:root[data-theme="light"] .postilla-wordmark-dark{display:block}
+
+:root[data-text-size="small"]{font-size:16px}
+:root[data-text-size="normal"]{font-size:17px}
+:root[data-text-size="large"]{font-size:18px}

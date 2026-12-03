@@ -2,9 +2,27 @@ import { useState } from 'react'
 import { Radio, Plus, Trash2, Send, Languages } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
-import { useSettingsStore } from '../lib/store/useSettingsStore'
+import {
+  POSTILLA_LANGUAGES,
+  useSettingsStore,
+  type PostillaLanguage,
+} from '../lib/store/useSettingsStore'
 import { createRelayPreferenceTemplates } from '../lib/nostr/relayPreferences'
 import { nostrPool } from '../lib/nostr/pool'
+
+const LANGUAGE_NAMES: Record<PostillaLanguage, string> = {
+  en: 'English',
+  de: 'Deutsch',
+  es: 'Español',
+  fr: 'Français',
+  it: 'Italiano',
+  ja: '日本語',
+  ko: '한국어',
+  nl: 'Nederlands',
+  pt: 'Português',
+  ru: 'Русский',
+  zh: '中文',
+}
 
 export function RelayPreferencesSection() {
   const settings = useSettingsStore()
@@ -66,7 +84,15 @@ export function RelayPreferencesSection() {
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <label className="flex items-center gap-2 text-xs"><Languages className="h-4 w-4 text-[var(--postilla-accent)]"/>Interface language
-        <select value={settings.language} onChange={(e) => settings.setLanguage(e.target.value as 'en'|'it')} className="rounded-lg border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-2 py-1.5"><option value="en">English</option><option value="it">Italiano</option></select>
+        <select
+          value={settings.language}
+          onChange={(e) => settings.setLanguage(e.target.value as PostillaLanguage)}
+          className="rounded-lg border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-2 py-1.5"
+        >
+          {POSTILLA_LANGUAGES.map((language) => (
+            <option key={language} value={language}>{LANGUAGE_NAMES[language]}</option>
+          ))}
+        </select>
       </label>
       <button onClick={() => void broadcast()} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-[var(--postilla-accent)] px-3 py-2 text-xs font-semibold text-[#1B1916] disabled:opacity-50"><Send className="h-3.5 w-3.5"/>{busy?'Publishing…':'Broadcast Nostr lists'}</button>
     </div>

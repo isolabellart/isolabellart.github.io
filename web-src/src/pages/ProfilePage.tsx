@@ -23,10 +23,12 @@ import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { Avatar } from '../components/Avatar'
 import { NoteCard } from '../components/NoteCard'
 import { ZapModal } from '../components/ZapModal'
+import { t } from '../lib/i18n'
 
 type ProfileTab = 'notes' | 'replies' | 'media'
 
 export function ProfilePage() {
+  const language = useSettingsStore((s) => s.language)
   const { pubkey: rawId } = useParams<{ pubkey: string }>()
   const navigate = useNavigate()
   const myPubkey = useAuthStore((s) => s.pubkey)
@@ -276,7 +278,7 @@ export function ProfilePage() {
                 <Link
                   to={`/messages?peer=${hexPubkey}`}
                   className="p-2 rounded-xl bg-[#181a22] border border-[var(--postilla-border-strong)] hover:border-[var(--postilla-accent)] text-[var(--postilla-secondary)]"
-                  title="Send encrypted NIP-17 DM"
+                  title={t(language, 'sendEncryptedDm')}
                 >
                   <Mail className="w-4 h-4" />
                 </Link>
@@ -287,7 +289,7 @@ export function ProfilePage() {
                       ? 'bg-red-500/20 border-red-500/40 text-red-300'
                       : 'bg-[#181a22] border-[var(--postilla-border-strong)] text-[var(--postilla-secondary)] hover:text-red-300'
                   }`}
-                  title={isMuted ? 'Unmute user' : 'Mute user'}
+                  title={isMuted ? t(language, 'unmuteUser') : t(language, 'muteUser')}
                 >
                   <VolumeX className="w-4 h-4" />
                 </button>
@@ -347,9 +349,9 @@ export function ProfilePage() {
       <div className="grid grid-cols-3 border-b border-[var(--postilla-border)] text-sm font-medium bg-[var(--postilla-bg)]">
         {(
           [
-            ['notes', 'Notes'],
-            ['replies', 'Replies'],
-            ['media', 'Media'],
+            ['notes', t(language, 'posts')],
+            ['replies', t(language, 'reply')],
+            ['media', t(language, 'videos')],
           ] as [ProfileTab, string][]
         ).map(([id, label]) => (
           <button
@@ -373,10 +375,10 @@ export function ProfilePage() {
       ) : displayItems.length === 0 ? (
         <div className="py-12 text-center text-sm text-[var(--postilla-secondary)]">
           {tab === 'media'
-            ? 'No photos or videos found on this profile.'
+            ? t(language, 'noProfileMedia')
             : tab === 'replies'
-              ? 'No replies loaded.'
-              : 'No public notes found.'}
+              ? t(language, 'noProfileReplies')
+              : t(language, 'noProfileNotes')}
         </div>
       ) : (
         <>

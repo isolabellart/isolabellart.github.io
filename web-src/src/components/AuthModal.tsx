@@ -16,6 +16,8 @@ import { Nip46BunkerSigner } from '../lib/nostr/signer'
 import { isNcryptsec } from '../lib/crypto/nip49'
 import { isLikelyMnemonic } from '../lib/crypto/nip06'
 import { useAuthStore } from '../lib/store/useAuthStore'
+import { useSettingsStore } from '../lib/store/useSettingsStore'
+import { t } from '../lib/i18n'
 
 type Tab = 'extension' | 'bunker' | 'key' | 'create'
 
@@ -33,6 +35,7 @@ export function AuthModal() {
   const createNewAccount = useAuthStore((s) => s.createNewAccount)
   const confirmAccountBackup = useAuthStore((s) => s.confirmAccountBackup)
   const exportNcryptsec = useAuthStore((s) => s.exportNcryptsec)
+  const language = useSettingsStore((s) => s.language)
 
   const [tab, setTab] = useState<Tab>('extension')
   const [bunkerUri, setBunkerUri] = useState('')
@@ -112,7 +115,7 @@ export function AuthModal() {
         <div className="w-full max-w-lg rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
           <div className="flex items-center gap-2.5 mb-2">
             <ShieldCheck className="w-6 h-6 text-[var(--postilla-accent)]" />
-            <h2 className="text-lg font-bold">Back up your Postilla key</h2>
+            <h2 className="text-lg font-bold">{t(language, 'authBackupTitle')}</h2>
           </div>
           <p className="text-sm text-[#a6a49c] mb-4">
             There is no password reset on Nostr. Save your 12-word recovery phrase or export a
@@ -138,25 +141,25 @@ export function AuthModal() {
           >
             {copiedText === 'mnemonic' ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied 12-word phrase
+                <Check className="w-3.5 h-3.5 text-emerald-400" /> {t(language, 'copiedPhrase')}
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5" /> Copy 12-word recovery phrase
+                <Copy className="w-3.5 h-3.5" /> {t(language, 'copyRecoveryPhrase')}
               </>
             )}
           </button>
 
           <div className="p-3.5 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)] mb-4">
             <p className="text-xs font-semibold text-[var(--postilla-text)] mb-2">
-              Optional: Export encrypted NIP-49 backup (ncryptsec1)
+              {t(language, 'optionalNip49')}
             </p>
             <div className="flex gap-2">
               <input
                 type="password"
                 value={backupPassword}
                 onChange={(e) => setBackupPassword(e.target.value)}
-                placeholder="Choose a strong passphrase…"
+                placeholder={t(language, 'choosePassphrase')}
                 className="flex-1 px-3 py-2 rounded-lg bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
               />
               <button
@@ -210,7 +213,7 @@ export function AuthModal() {
             onClick={() => confirmAccountBackup()}
             className="w-full py-2.5 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] disabled:opacity-40 font-semibold text-sm cursor-pointer"
           >
-            Continue to Postilla
+            {t(language, 'continuePostilla')}
           </button>
         </div>
       </div>
@@ -229,7 +232,7 @@ export function AuthModal() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
             <img src="postilla-mark.svg" alt="Postilla" className="w-7 h-7 rounded-lg" />
-            <h2 className="font-bold text-base">Sign in to Postilla</h2>
+            <h2 className="font-bold text-base">{t(language, 'signInTitle')}</h2>
           </div>
           <button
             onClick={close}
@@ -244,7 +247,7 @@ export function AuthModal() {
           <div className="mb-4 p-3 rounded-xl bg-[var(--postilla-accent)]/10 border border-[var(--postilla-accent)]/30">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--postilla-accent)] mb-2">
               <Lock className="w-3.5 h-3.5" />
-              Unlock saved encrypted key
+              {t(language, 'unlockSavedKey')}
             </div>
             <div className="flex gap-2">
               <input
@@ -260,7 +263,7 @@ export function AuthModal() {
                       .finally(() => setBusy(false))
                   }
                 }}
-                placeholder="Vault passphrase"
+                placeholder={t(language, 'vaultPassphrase')}
                 className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
               />
               <button
@@ -288,10 +291,10 @@ export function AuthModal() {
         <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)] mb-4 text-xs">
           {(
             [
-              ['extension', 'Extension'],
-              ['bunker', 'Bunker'],
-              ['key', 'Key / npub'],
-              ['create', 'New'],
+              ['extension', t(language, 'extensionTab')],
+              ['bunker', t(language, 'bunkerTab')],
+              ['key', t(language, 'keyTab')],
+              ['create', t(language, 'newTab')],
             ] as [Tab, string][]
           ).map(([id, label]) => (
             <button
@@ -340,7 +343,7 @@ export function AuthModal() {
               className="w-full py-2.5 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-              Connect Browser Extension (NIP-07)
+              {t(language, 'connectExtension')}
             </button>
           </div>
         )}
@@ -356,7 +359,7 @@ export function AuthModal() {
                 type="text"
                 value={bunkerUri}
                 onChange={(e) => setBunkerUri(e.target.value)}
-                placeholder="bunker://… or user@nsec.app"
+                placeholder={t(language, 'bunkerPlaceholder')}
                 className="flex-1 px-3 py-2 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
               />
               <button
@@ -374,7 +377,7 @@ export function AuthModal() {
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] disabled:opacity-40 text-xs font-semibold cursor-pointer"
               >
-                {busy ? '…' : 'Connect'}
+                {busy ? '…' : t(language, 'connect')}
               </button>
             </div>
 
@@ -385,21 +388,21 @@ export function AuthModal() {
                   className="w-full py-2.5 rounded-xl bg-[var(--postilla-inset)] hover:bg-[#262936] text-xs font-medium flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Smartphone className="w-4 h-4 text-[var(--postilla-accent)]" />
-                  Scan QR with Amber / Mobile Signer
+                  {t(language, 'scanWithAmber')}
                 </button>
               ) : (
                 <div className="flex flex-col items-center gap-2 p-3 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)]">
                   <img src={qrImg} alt="NIP-46 Nostr Connect QR" className="rounded-lg bg-white p-1" />
                   <p className="text-[11px] text-[var(--postilla-secondary)] flex items-center gap-1.5">
                     <Loader2 className="w-3 h-3 animate-spin text-[var(--postilla-accent)]" />
-                    Waiting for approval in Amber…
+                    {t(language, 'waitingApproval')}
                   </p>
                   {qrUri && (
                     <button
                       onClick={() => void copyToClipboard(qrUri, 'qr')}
                       className="text-[11px] text-[#ff8a3d] hover:underline cursor-pointer"
                     >
-                      {copiedText === 'qr' ? 'Copied nostrconnect URI' : 'Copy nostrconnect:// URI'}
+                      {copiedText === 'qr' ? '{t(language, 'copied')} nostrconnect URI' : '{t(language, 'copy')} nostrconnect:// URI'}
                     </button>
                   )}
                 </div>
@@ -420,7 +423,7 @@ export function AuthModal() {
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               rows={3}
-              placeholder="ncryptsec1… / 12-word phrase / nsec1… / npub1…"
+              placeholder={t(language, 'keyInputPlaceholder')}
               className="w-full px-3 py-2 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs font-mono focus:outline-none focus:border-[var(--postilla-accent)]"
             />
 
@@ -445,14 +448,14 @@ export function AuthModal() {
                 onChange={(e) => setSaveToVault(e.target.checked)}
                 className="accent-[var(--postilla-accent)]"
               />
-              Remember as encrypted NIP-49 vault in this browser (requires passphrase)
+              {t(language, 'saveEncryptedVault')}
             </label>
             {saveToVault && !needsPassphrase && (
               <input
                 type="password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="Choose a vault passphrase (min 4 chars)"
+                placeholder={t(language, 'vaultPassphrasePrompt')}
                 className="w-full px-3 py-2 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
               />
             )}
@@ -500,7 +503,7 @@ export function AuthModal() {
               className="w-full py-2.5 rounded-xl ember-gradient hover:opacity-95 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              Generate New Identity
+              {t(language, 'createNewIdentity')}
             </button>
           </div>
         )}

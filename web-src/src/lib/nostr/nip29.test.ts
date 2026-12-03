@@ -4,6 +4,7 @@ import { npubEncode } from 'nostr-tools/nip19'
 import {
   NIP29,
   buildChatMessageTemplate,
+  canWriteToGroup,
   buildInviteTemplate,
   buildJoinTemplate,
   buildMetadataTemplate,
@@ -160,6 +161,14 @@ describe('NIP-29 group protocol helpers', () => {
       isRestricted: false,
       isHidden: false,
     }).tags).toEqual([['h', 'atelier']])
+  })
+
+  it('uses restricted, not private, as the group write gate', () => {
+    expect(canWriteToGroup({ isRestricted: false }, true, false, false)).toBe(true)
+    expect(canWriteToGroup({ isRestricted: true }, true, false, false)).toBe(false)
+    expect(canWriteToGroup({ isRestricted: true }, true, true, false)).toBe(true)
+    expect(canWriteToGroup({ isRestricted: true }, true, false, true)).toBe(true)
+    expect(canWriteToGroup({ isRestricted: false }, false, false, false)).toBe(false)
   })
 
   it('generates correctly sized group IDs and invitation codes', () => {

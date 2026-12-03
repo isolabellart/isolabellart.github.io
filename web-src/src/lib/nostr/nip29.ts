@@ -188,6 +188,19 @@ export function buildGroupTemplate(
   }
 }
 
+/**
+ * NIP-29 separates read privacy (private) from write permissions (restricted).
+ * The client still needs an authenticated identity; the relay remains authoritative.
+ */
+export function canWriteToGroup(
+  metadata: Pick<GroupMetadata, 'isRestricted'> | null,
+  hasIdentity: boolean,
+  isMember: boolean,
+  isAdmin: boolean,
+): boolean {
+  return Boolean(hasIdentity && (!metadata?.isRestricted || isMember || isAdmin))
+}
+
 export function buildMetadataTemplate(
   groupId: string,
   metadata: Partial<Omit<GroupMetadata, 'groupId'>>,

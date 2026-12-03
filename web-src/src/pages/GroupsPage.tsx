@@ -8,7 +8,7 @@ import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { useGroupStore, type GroupMessage, type GroupRoom } from '../lib/store/useGroupStore'
-import { groupKey, parseGroupIdentifier, makeInviteLink, DEFAULT_COMMUNITY_RELAY } from '../lib/nostr/nip29'
+import { groupKey, parseGroupIdentifier, makeInviteLink, canWriteToGroup, DEFAULT_COMMUNITY_RELAY } from '../lib/nostr/nip29'
 import { t } from '../lib/i18n'
 import { Avatar } from '../components/Avatar'
 
@@ -113,7 +113,7 @@ export function GroupsPage() {
   const [editName, setEditName] = useState('')
   const [editAbout, setEditAbout] = useState('')
   const [memberPubkey, setMemberPubkey] = useState('')
-  const [memberRole, setMemberRole] = useState('admin')
+  const [memberRole, setMemberRole] = useState('')
   const [inviteLink, setInviteLink] = useState<string | null>(null)
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function GroupsPage() {
   )
   const isAdmin = Boolean(pubkey && room?.admins.some((admin) => admin.pubkey === pubkey.toLowerCase()))
   const isMember = Boolean(pubkey && room?.members.includes(pubkey.toLowerCase()))
-  const canWrite = Boolean(pubkey && (!room?.metadata?.isPrivate || isMember || isAdmin) && (!room?.metadata?.isRestricted || isMember || isAdmin))
+  const canWrite = canWriteToGroup(room?.metadata ? { isRestricted: room.metadata.isRestricted } : null, Boolean(pubkey), isMember, isAdmin)
   const openRoom = (relayUrl: string, groupId: string) => {
     setStatus(null)
     setSearchParams({ relay: relayUrl, id: groupId })

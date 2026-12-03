@@ -21,6 +21,7 @@ import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { Avatar } from './Avatar'
 import { MediaLightbox } from './MediaLightbox'
 import { ZapModal } from './ZapModal'
+import { t } from '../lib/i18n'
 
 const requestedQuotes = new Set<string>()
 
@@ -39,6 +40,7 @@ function formatRelativeTime(unixSec: number): string {
 }
 
 export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
+  const language = useSettingsStore((s) => s.language)
   const profiles = useNostrStore((s) => s.profiles)
   const events = useNostrStore((s) => s.events)
   const reactionCount = useNostrStore((s) => s.reactionCounts[event.id] || 0)
@@ -209,7 +211,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
                     </Link>
                     <button
                       onClick={() => muteHashtag(seg.tag)}
-                      title={`Mute #${seg.tag}`}
+                      title={`${t(language, 'muteUser')} #${seg.tag}`}
                       className="ml-0.5 opacity-0 group-hover:opacity-100 text-[#8a8880] hover:text-red-400 transition cursor-pointer"
                     >
                       <VolumeX className="w-3 h-3" />
@@ -274,7 +276,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
                   {m.kind === 'image' && (
                     <img
                       src={m.url}
-                      alt={m.alt || 'Note image'}
+                      alt={m.alt || t(language, 'noteActions')}
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       onClick={() => setLightboxMedia(m)}
@@ -302,7 +304,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
                         setAltPreview(altPreview === m.alt ? null : m.alt || null)
                       }}
                       className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold tracking-wide text-[var(--postilla-accent)] border border-white/15 hover:bg-black cursor-pointer"
-                      title="Show image alt text"
+                      title={t(language, 'accessibleAlt')}
                     >
                       ALT
                     </button>
@@ -324,7 +326,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
             <Link
               to={`/e/${event.id}`}
               className="flex items-center gap-1.5 text-xs hover:text-[#ff8a3d] transition p-1 -ml-1 rounded-lg"
-              title="Reply / Open thread"
+              title={t(language, 'thread')}
             >
               <MessageCircle className="w-4 h-4" />
             </Link>
@@ -336,7 +338,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
                   ? 'text-emerald-400 hover:text-emerald-300'
                   : 'hover:text-emerald-400'
               }`}
-              title={userReposted ? 'Undo repost (NIP-09)' : 'Repost'}
+              title={userReposted ? t(language, 'cancel') : t(language, 'posts')}
             >
               <Repeat2 className="w-4 h-4" />
               {repostCount > 0 && <span>{repostCount}</span>}
@@ -347,7 +349,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
               className={`flex items-center gap-1.5 text-xs transition p-1 rounded-lg cursor-pointer ${
                 liked ? 'text-rose-500' : 'hover:text-rose-400'
               }`}
-              title="Like (mines NIP-13 PoW if enabled)"
+              title={t(language, 'interest')}
             >
               <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
               {reactionCount > 0 && <span>{reactionCount}</span>}
@@ -361,7 +363,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
                   ? 'hover:text-[var(--postilla-accent)] cursor-pointer'
                   : 'opacity-30 cursor-not-allowed'
               }`}
-              title={profile?.lud16 ? `Zap ${profile.lud16}` : 'Author has no Lightning Address'}
+              title={profile?.lud16 ? `${t(language, 'lightningWallet')} ${profile.lud16}` : t(language, 'noSigner')}
             >
               <Zap className={`w-4 h-4 ${zapSats > 0 ? 'text-[var(--postilla-accent)]' : ''}`} />
               {zapSats > 0 && <span className="text-[var(--postilla-accent)]">{zapSats.toLocaleString()}</span>}
@@ -372,7 +374,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
               className={`flex items-center gap-1 text-xs transition p-1 rounded-lg cursor-pointer ${
                 bookmarked ? 'text-[#ff8a3d]' : 'hover:text-[#ff8a3d]'
               }`}
-              title={bookmarked ? 'Remove bookmark' : 'Bookmark'}
+              title={bookmarked ? t(language, 'removeWishlist') : t(language, 'saveWishlist')}
             >
               <Bookmark className={`w-4 h-4 ${bookmarked ? 'fill-current' : ''}`} />
             </button>

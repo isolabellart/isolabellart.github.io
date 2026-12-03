@@ -17,7 +17,6 @@ import {
   Radio,
   ShoppingBag,
   Video,
-  Wallet,
 } from 'lucide-react'
 import {
   ANDROID_APP_URL,
@@ -58,7 +57,6 @@ export function Layout({ children }: { children: ReactNode }) {
     { to: '/articles', label: language === 'it' ? 'Articoli' : 'Articles', icon: FileText },
     { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
     { to: '/videos', label: 'Videos', icon: Video },
-    { to: '/wallet', label: 'Spark Wallet', icon: Wallet },
   ]
 
   return (
@@ -269,7 +267,6 @@ export function Layout({ children }: { children: ReactNode }) {
           { to: '/notifications', icon: Bell, label: 'Alerts' },
           { to: '/messages', icon: Mail, label: 'DMs' },
           { to: '/settings', icon: Settings, label: 'Settings' },
-          { to: '/wallet', icon: Wallet, label: 'Wallet' },
           { to: '/marketplace', icon: ShoppingBag, label: 'Market' },
           { to: '/videos', icon: Video, label: 'Videos' },
         ].map(({ to, icon: Icon, label, end }) => (

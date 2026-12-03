@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from 'nostr-tools/pure'
+import { npubEncode } from 'nostr-tools/nip19'
 import {
   NIP29,
   buildChatMessageTemplate,
@@ -115,13 +116,14 @@ describe('NIP-29 group protocol helpers', () => {
     const template = buildChatMessageTemplate(
       'atelier',
       'wss://groups.example.com',
-      'Hello nostr:npub1qqqqqqqq',
+      'Hello nostr:' + npubEncode('f'.repeat(64)),
       target,
     )
     expect(template.kind).toBe(NIP29.CHAT_MESSAGE)
     expect(template.tags).toContainEqual(['h', 'atelier', 'wss://groups.example.com'])
     expect(template.tags).toContainEqual(['q', target.id, 'wss://groups.example.com', target.pubkey])
     expect(template.tags).toContainEqual(['p', target.pubkey])
+    expect(template.tags).toContainEqual(['p', 'f'.repeat(64)])
   })
 
   it('builds group join, metadata and moderator action templates', () => {

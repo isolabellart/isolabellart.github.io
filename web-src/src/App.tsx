@@ -67,10 +67,15 @@ export function App() {
   const toastMessage = useNostrStore((s) => s.toastMessage)
   const setToast = useNostrStore((s) => s.setToast)
   const language = useSettingsStore((s) => s.language)
+  const textSize = useSettingsStore((s) => s.textSize)
   const encryptedNwc = useSettingsStore((s) => s.encryptedNwc)
   const setNwcUri = useSettingsStore((s) => s.setNwcUri)
   const loadJoinedGroups = useGroupStore((s) => s.loadJoinedGroups)
   const resetGroups = useGroupStore((s) => s.reset)
+
+  useEffect(() => {
+    document.documentElement.dataset.textSize = textSize
+  }, [textSize])
 
   useEffect(() => {
     setNostrAuthSignerProvider(() => useAuthStore.getState().signer)

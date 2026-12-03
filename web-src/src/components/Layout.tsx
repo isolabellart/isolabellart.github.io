@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   Flame,
   FileText,
@@ -30,10 +30,53 @@ import { Avatar } from './Avatar'
 import { AuthModal } from './AuthModal'
 import { ThemeToggle } from './ThemeToggle'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
+import { t } from '../lib/i18n'
 
 export function Layout({ children }: { children: ReactNode }) {
   const pubkey = useAuthStore((s) => s.pubkey)
   const language = useSettingsStore((s) => s.language)
+  const location = useLocation()
+  const notificationIds = useNostrStore((s) => s.notificationIds)
+  const dms = useNostrStore((s) => s.dms)
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([])
+  const [readDmIds, setReadDmIds] = useState<string[]>([])
+  const notificationReadKey = pubkey ? `postilla_web_read_notifications_v1_${pubkey}` : ''
+  const dmReadKey = pubkey ? `postilla_web_read_dms_v1_${pubkey}` : ''
+
+  useEffect(() => {
+    if (!pubkey) {
+      setReadNotificationIds([])
+      setReadDmIds([])
+      return
+    }
+    try {
+      const notifications = localStorage.getItem(notificationReadKey)
+      const messages = localStorage.getItem(dmReadKey)
+      setReadNotificationIds(notifications ? JSON.parse(notifications) as string[] : [])
+      setReadDmIds(messages ? JSON.parse(messages) as string[] : [])
+    } catch {
+      setReadNotificationIds([])
+      setReadDmIds([])
+    }
+  }, [pubkey, notificationReadKey, dmReadKey])
+
+  useEffect(() => {
+    if (!pubkey || location.pathname !== '/notifications') return
+    const next = [...new Set([...readNotificationIds, ...notificationIds])].slice(-600)
+    setReadNotificationIds(next)
+    try { localStorage.setItem(notificationReadKey, JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
+  }, [location.pathname, pubkey, notificationIds, readNotificationIds, notificationReadKey])
+
+  useEffect(() => {
+    if (!pubkey || location.pathname !== '/messages') return
+    const incoming = dms.filter((message) => message.senderPubkey !== pubkey.toLowerCase()).map((message) => message.id)
+    const next = [...new Set([...readDmIds, ...incoming])].slice(-600)
+    setReadDmIds(next)
+    try { localStorage.setItem(dmReadKey, JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
+  }, [location.pathname, pubkey, dms, readDmIds, dmReadKey])
+
+  const unreadNotifications = notificationIds.filter((id) => !readNotificationIds.includes(id)).length
+  const unreadDms = dms.filter((message) => message.senderPubkey !== pubkey?.toLowerCase() && !readDmIds.includes(message.id)).length
   const method = useAuthStore((s) => s.method)
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const logout = useAuthStore((s) => s.logout)
@@ -47,16 +90,16 @@ export function Layout({ children }: { children: ReactNode }) {
   const totalCount = Math.max(Object.keys(relayStatuses).length, 1)
 
   const navItems = [
-    { to: '/', label: language === 'it' ? 'Flusso' : 'Feed', icon: Flame, end: true },
-    { to: '/search', label: language === 'it' ? 'Cerca' : 'Search', icon: Search },
-    { to: '/notifications', label: language === 'it' ? 'Avvisi' : 'Alerts', icon: Bell },
-    { to: '/messages', label: language === 'it' ? 'Messaggi' : 'Messages', icon: Mail },
-    { to: '/bookmarks', label: language === 'it' ? 'Segnalibri' : 'Bookmarks', icon: Bookmark },
-    ...(pubkey ? [{ to: `/p/${pubkey}`, label: 'Profile', icon: User }] : []),
-    { to: '/settings', label: language === 'it' ? 'Impostazioni' : 'Settings', icon: Settings },
-    { to: '/articles', label: language === 'it' ? 'Articoli' : 'Articles', icon: FileText },
-    { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
-    { to: '/videos', label: 'Videos', icon: Video },
+    { to: '/', label: t(language, 'feed'), icon: Flame, end: true, badge: 0 },
+    { to: '/search', label: t(language, 'search'), icon: Search, badge: 0 },
+    { to: '/notifications', label: t(language, 'notifications'), icon: Bell, badge: unreadNotifications },
+    { to: '/messages', label: t(language, 'messages'), icon: Mail, badge: unreadDms },
+    { to: '/bookmarks', label: t(language, 'bookmarks'), icon: Bookmark, badge: 0 },
+    ...(pubkey ? [{ to: `/p/${pubkey}`, label: t(language, 'profile'), icon: User, badge: 0 }] : []),
+    { to: '/settings', label: t(language, 'settings'), icon: Settings, badge: 0 },
+    { to: '/articles', label: t(language, 'articles'), icon: FileText, badge: 0 },
+    { to: '/marketplace', label: t(language, 'marketplace'), icon: ShoppingBag, badge: 0 },
+    { to: '/videos', label: t(language, 'videos'), icon: Video, badge: 0 },
   ]
 
   return (
@@ -74,7 +117,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
 
             <nav className="space-y-1">
-              {navItems.map(({ to, label, icon: Icon, end }) => (
+              {navItems.map(({ to, label, icon: Icon, end, badge }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -88,7 +131,12 @@ export function Layout({ children }: { children: ReactNode }) {
                   }
                 >
                   <Icon className="w-4 h-4" />
-                  {label}
+                  <span className="min-w-0 flex-1">{label}</span>
+                  {badge > 0 && (
+                    <span aria-label={`${badge} unread`} className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--postilla-accent)] text-[#1B1916] text-[10px] font-bold flex items-center justify-center">
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </nav>
@@ -103,7 +151,7 @@ export function Layout({ children }: { children: ReactNode }) {
               >
                 <Smartphone className="w-4 h-4 text-[var(--postilla-accent)] shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white">Get Android App</div>
+                  <div className="text-xs font-semibold text-white">{t(language, 'getAndroidApp')}</div>
                   <div className="text-[11px] text-[var(--postilla-secondary)] truncate">
                     Direct APK &amp; Zapstore
                   </div>
@@ -131,7 +179,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 </Link>
                 <button
                   onClick={logout}
-                  title="Sign out (wipes local key from memory)"
+                  title={t(language, 'signOut')}
                   className="p-1.5 rounded-lg text-[var(--postilla-secondary)] hover:text-red-400 hover:bg-white/5 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
@@ -143,7 +191,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 className="w-full py-2.5 rounded-xl ember-gradient hover:opacity-95 text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
-                Sign In
+                {t(language, 'signIn')}
               </button>
             )}
           </div>
@@ -198,15 +246,15 @@ export function Layout({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--postilla-secondary)] flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-[var(--postilla-accent)]" />
-                Relay Network
+                {t(language, 'relayNetwork')}
               </span>
               <span className="text-xs text-emerald-400 font-medium">
-                {connectedCount}/{totalCount} live
+                {connectedCount}/{totalCount} {t(language, 'live')}
               </span>
             </div>
             <div className="text-xs text-[var(--postilla-secondary)] space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="truncate font-mono text-[11px]">Nostr relay connections</span>
+                <span className="truncate font-mono text-[11px]">{t(language, 'relayConnections')}</span>
                 <span
                   className={`w-2 h-2 rounded-full ${
                     connectedCount > 0 ? 'bg-emerald-400' : 'bg-amber-400'
@@ -214,7 +262,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 />
               </div>
               <p className="text-[11px] text-[var(--postilla-secondary)] leading-relaxed">
-                Postilla Web connects directly to your selected public Nostr relays. Media uploads default to{' '}
+                {t(language, 'relayDescription')}{' '}
                 <span className="font-mono text-[var(--postilla-secondary)]">
                   {DEFAULT_BLOSSOM_PRIMARY.replace('https://', '')}
                 </span>{' '}
@@ -224,9 +272,9 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="p-4 rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] space-y-2.5">
-            <h3 className="font-semibold text-sm text-white">Postilla for Android</h3>
+            <h3 className="font-semibold text-sm text-white">{t(language, 'postillaAndroid')}</h3>
             <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed">
-              The native application complements this browser client with device-integrated privacy and wallet features.
+              {t(language, 'androidDescription')}
             </p>
             <div className="flex flex-col gap-2 pt-1">
               <a
@@ -236,7 +284,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 className="px-3 py-2 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] text-xs font-semibold text-center text-white flex items-center justify-center gap-1.5"
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                Get Postilla on Zapstore
+                {t(language, 'getOnZapstore')}
               </a>
               <a
                 href={ZAPSTORE_URL}
@@ -245,7 +293,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 className="px-3 py-2 rounded-xl bg-[var(--postilla-inset)] hover:bg-[#262936] text-xs font-medium text-center text-[var(--postilla-secondary)] flex items-center justify-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                Also on Zapstore
+                {t(language, 'alsoOnZapstore')}
               </a>
             </div>
           </div>
@@ -262,14 +310,14 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--postilla-bg)]/95 backdrop-blur-md border-t border-[var(--postilla-border)] flex justify-around py-2">
         {[
-          { to: '/', icon: Flame, label: 'Feed', end: true },
-          { to: '/search', icon: Search, label: 'Search' },
-          { to: '/notifications', icon: Bell, label: 'Alerts' },
-          { to: '/messages', icon: Mail, label: 'DMs' },
-          { to: '/settings', icon: Settings, label: 'Settings' },
-          { to: '/marketplace', icon: ShoppingBag, label: 'Market' },
-          { to: '/videos', icon: Video, label: 'Videos' },
-        ].map(({ to, icon: Icon, label, end }) => (
+          { to: '/', icon: Flame, label: t(language, 'feed'), end: true, badge: 0 },
+          { to: '/search', icon: Search, label: t(language, 'search'), badge: 0 },
+          { to: '/notifications', icon: Bell, label: t(language, 'notifications'), badge: unreadNotifications },
+          { to: '/messages', icon: Mail, label: t(language, 'messages'), badge: unreadDms },
+          { to: '/settings', icon: Settings, label: t(language, 'settings'), badge: 0 },
+          { to: '/marketplace', icon: ShoppingBag, label: t(language, 'marketplace'), badge: 0 },
+          { to: '/videos', icon: Video, label: t(language, 'videos'), badge: 0 },
+        ].map(({ to, icon: Icon, label, end, badge }) => (
           <NavLink
             key={to}
             to={to}
@@ -280,7 +328,10 @@ export function Layout({ children }: { children: ReactNode }) {
               }`
             }
           >
-            <Icon className="w-5 h-5" />
+            <span className="relative">
+              <Icon className="w-5 h-5" />
+              {badge > 0 && <span aria-label={`${badge} unread`} className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[var(--postilla-accent)] text-[#1B1916] text-[9px] font-bold flex items-center justify-center">{badge > 99 ? '99+' : badge}</span>}
+            </span>
             <span>{label}</span>
           </NavLink>
         ))}

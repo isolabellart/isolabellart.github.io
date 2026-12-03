@@ -143,9 +143,7 @@ describe('NIP-29 group protocol helpers', () => {
       ['name', 'Atelier'],
       ['about', 'Shared studio'],
       ['private'],
-      ['open'],
       ['restricted'],
-      ['visible'],
     ])
     expect(buildPutUserTemplate('atelier', 'd'.repeat(64), ['moderator']).tags).toEqual([
       ['h', 'atelier'],
@@ -153,6 +151,15 @@ describe('NIP-29 group protocol helpers', () => {
     ])
     expect(buildRemoveUserTemplate('atelier', 'd'.repeat(64)).kind).toBe(NIP29.REMOVE_USER)
     expect(buildInviteTemplate('atelier', 'secret').tags).toContainEqual(['code', 'secret'])
+  })
+
+  it('represents disabled NIP-29 metadata flags by omitting their tags', () => {
+    expect(buildMetadataTemplate('atelier', {
+      isPrivate: false,
+      isClosed: false,
+      isRestricted: false,
+      isHidden: false,
+    }).tags).toEqual([['h', 'atelier']])
   })
 
   it('generates correctly sized group IDs and invitation codes', () => {

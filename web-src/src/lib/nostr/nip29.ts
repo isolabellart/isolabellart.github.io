@@ -196,10 +196,11 @@ export function buildMetadataTemplate(
   if (metadata.name !== undefined && metadata.name !== null) tags.push(['name', metadata.name])
   if (metadata.about !== undefined && metadata.about !== null) tags.push(['about', metadata.about])
   if (metadata.picture !== undefined && metadata.picture) tags.push(['picture', metadata.picture])
-  if (metadata.isPrivate !== undefined) tags.push([metadata.isPrivate ? 'private' : 'public'])
-  if (metadata.isClosed !== undefined) tags.push([metadata.isClosed ? 'closed' : 'open'])
-  if (metadata.isRestricted !== undefined) tags.push([metadata.isRestricted ? 'restricted' : 'unrestricted'])
-  if (metadata.isHidden !== undefined) tags.push([metadata.isHidden ? 'hidden' : 'visible'])
+  // NIP-29 flags are presence-based: an absent tag represents false.
+  if (metadata.isPrivate) tags.push(['private'])
+  if (metadata.isClosed) tags.push(['closed'])
+  if (metadata.isRestricted) tags.push(['restricted'])
+  if (metadata.isHidden) tags.push(['hidden'])
   return buildGroupTemplate(NIP29.EDIT_METADATA, groupId, tags)
 }
 

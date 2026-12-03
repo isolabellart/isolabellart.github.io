@@ -176,6 +176,21 @@ function fromHex(value: string): Uint8Array {
   return Uint8Array.from(value.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16))
 }
 
+export type Nip46ReconnectData =
+  | { mode: 'bunker-uri'; uri: string }
+  | { mode: 'nostr-connect'; uri: string; clientSecret: string }
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function fromHex(value: string): Uint8Array {
+  if (!/^(?:[0-9a-f]{2}){32}$/i.test(value)) {
+    throw new Error('Invalid saved Nostr Connect client key.')
+  }
+  return Uint8Array.from(value.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16))
+}
+
 export class Nip46BunkerSigner implements FireWispSigner {
   readonly method: AuthMethod = 'bunker'
   readonly pubkey: string
@@ -184,35 +199,50 @@ export class Nip46BunkerSigner implements FireWispSigner {
   private bunker: BunkerSigner
   private clientSk: Uint8Array
   private pool: SimplePool
+  private reconnectData: Nip46ReconnectData
 
   private constructor(
     pubkey: string,
     bunker: BunkerSigner,
     clientSk: Uint8Array,
     pool: SimplePool,
+    reconnectData: Nip46ReconnectData,
   ) {
     this.pubkey = pubkey.toLowerCase()
     this.bunker = bunker
     this.clientSk = clientSk
     this.pool = pool
+    this.reconnectData = reconnectData
   }
 
   static async connectWithUri(bunkerUri: string): Promise<{
     signer: Nip46BunkerSigner
     bunkerUri: string
   }> {
-    const bp = await parseBunkerInput(bunkerUri.trim())
-    if (!bp) {
-      throw new Error('Invalid bunker:// URI or NIP-05 bunker address')
-    }
+    const cleanUri = bunkerUri.trim()
+    const bp = await parseBunkerInput(cleanUri)
+    if (!bp) throw new Error('Invalid bunker:// URI or NIP-05 bunker address')
+
     const clientSk = generateSecretKey()
     const pool = new SimplePool()
-    const bunker = BunkerSigner.fromBunker(clientSk, bp, { pool })
-    await bunker.connect()
-    const pubkey = await bunker.getPublicKey()
-    return {
-      signer: new Nip46BunkerSigner(pubkey, bunker, clientSk, pool),
-      bunkerUri: bunkerUri.trim(),
+    try {
+      const bunker = BunkerSigner.fromBunker(clientSk, bp, { pool })
+      await bunker.connect()
+      const pubkey = await bunker.getPublicKey()
+      return {
+        signer: new Nip46BunkerSigner(
+          pubkey,
+          bunker,
+          clientSk,
+          pool,
+          { mode: 'bunker-uri', uri: cleanUri },
+        ),
+        bunkerUri: cleanUri,
+      }
+    } catch (error) {
+      clientSk.fill(0)
+      pool.destroy()
+      throw error
     }
   }
 
@@ -225,37 +255,68 @@ export class Nip46BunkerSigner implements FireWispSigner {
     const clientPubkey = getPublicKey(clientSk)
     const secret = crypto.randomUUID().replace(/-/g, '').slice(0, 16)
     const relays = [FIREWISP_RELAY, 'wss://relay.nsec.app', 'wss://relay.damus.io']
+    const appUrl = typeof window !== 'undefined'
+      ? new URL('.', window.location.href).toString()
+      : 'https://postilla.isolabellart.it.com/app/'
     const uri = createNostrConnectURI({
       clientPubkey,
       relays,
       secret,
       name: 'Postilla Web',
-      url: 'https://postilla.isolabellart.it.com/web-preview/',
-      image: 'https://postilla.isolabellart.it.com/web-preview//firewisp-logo.png',
+      url: appUrl,
+      image: new URL('postilla-mark.svg', appUrl).toString(),
     })
     const pool = new SimplePool()
     let cancelled = false
 
     const cancel = () => {
+      if (cancelled) return
       cancelled = true
       clientSk.fill(0)
       pool.close(relays)
     }
 
     const waitForConnection = async (signal?: AbortSignal): Promise<Nip46BunkerSigner> => {
-      if (signal) {
-        signal.addEventListener('abort', cancel, { once: true })
-      }
+      if (signal) signal.addEventListener('abort', cancel, { once: true })
       const bunker = await BunkerSigner.fromURI(clientSk, uri, { pool })
       if (cancelled) {
         await bunker.close().catch(() => {})
         throw new DOMException('Cancelled', 'AbortError')
       }
       const pubkey = await bunker.getPublicKey()
-      return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, { mode: 'nostr-connect', uri, clientSecret: toHex(clientSk) })
+      return new Nip46BunkerSigner(
+        pubkey,
+        bunker,
+        clientSk,
+        pool,
+        { mode: 'nostr-connect', uri, clientSecret: toHex(clientSk) },
+      )
     }
 
     return { uri, waitForConnection, cancel }
+  }
+
+  static async restoreFromReconnectData(data: Nip46ReconnectData): Promise<Nip46BunkerSigner> {
+    if (data.mode === 'bunker-uri') {
+      const connected = await Nip46BunkerSigner.connectWithUri(data.uri)
+      return connected.signer
+    }
+
+    const clientSk = fromHex(data.clientSecret)
+    const pool = new SimplePool()
+    try {
+      const bunker = await BunkerSigner.fromURI(clientSk, data.uri, { pool })
+      const pubkey = await bunker.getPublicKey()
+      return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, data)
+    } catch (error) {
+      clientSk.fill(0)
+      pool.destroy()
+      throw error
+    }
+  }
+
+  exportReconnectData(): Nip46ReconnectData {
+    return { ...this.reconnectData }
   }
 
   async signEvent(template: EventTemplate): Promise<Event> {

@@ -34,6 +34,7 @@ export function Composer({
   const notePowEnabled = useSettingsStore((s) => s.notePowEnabled)
   const notePowBits = useSettingsStore((s) => s.notePowBits)
   const blossomServers = useSettingsStore((s) => s.blossomServers)
+  const language = useSettingsStore((s) => s.language)
 
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<UploadedDraft[]>([])
@@ -260,7 +261,7 @@ export function Composer({
               ) : (
                 <Send className="w-3.5 h-3.5" />
               )}
-              {publishing ? t(language, 'publishing') : replyTo ? t(language, 'reply') : t(language, 'posts')}
+              {publishing ? t(language, 'publishing') : replyTo ? t(language, 'reply') : t(language, 'publish')}
             </button>
           </div>
         </div>

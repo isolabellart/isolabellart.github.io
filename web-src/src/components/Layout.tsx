@@ -52,8 +52,10 @@ export function Layout({ children }: { children: ReactNode }) {
     try {
       const notifications = localStorage.getItem(notificationReadKey)
       const messages = localStorage.getItem(dmReadKey)
-      setReadNotificationIds(notifications ? JSON.parse(notifications) as string[] : [])
-      setReadDmIds(messages ? JSON.parse(messages) as string[] : [])
+      const parsedNotifications = notifications ? JSON.parse(notifications) as unknown : []
+      const parsedMessages = messages ? JSON.parse(messages) as unknown : []
+      setReadNotificationIds(Array.isArray(parsedNotifications) ? parsedNotifications.filter((id): id is string => typeof id === 'string') : [])
+      setReadDmIds(Array.isArray(parsedMessages) ? parsedMessages.filter((id): id is string => typeof id === 'string') : [])
     } catch {
       setReadNotificationIds([])
       setReadDmIds([])
@@ -63,6 +65,8 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!pubkey || location.pathname !== '/notifications') return
     const next = [...new Set([...readNotificationIds, ...notificationIds])].slice(-600)
+    const changed = next.length !== readNotificationIds.length || next.some((id, index) => id !== readNotificationIds[index])
+    if (!changed) return
     setReadNotificationIds(next)
     try { localStorage.setItem(notificationReadKey, JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
   }, [location.pathname, pubkey, notificationIds, readNotificationIds, notificationReadKey])
@@ -71,6 +75,8 @@ export function Layout({ children }: { children: ReactNode }) {
     if (!pubkey || location.pathname !== '/messages') return
     const incoming = dms.filter((message) => message.senderPubkey !== pubkey.toLowerCase()).map((message) => message.id)
     const next = [...new Set([...readDmIds, ...incoming])].slice(-600)
+    const changed = next.length !== readDmIds.length || next.some((id, index) => id !== readDmIds[index])
+    if (!changed) return
     setReadDmIds(next)
     try { localStorage.setItem(dmReadKey, JSON.stringify(next)) } catch { /* browser storage may be unavailable */ }
   }, [location.pathname, pubkey, dms, readDmIds, dmReadKey])

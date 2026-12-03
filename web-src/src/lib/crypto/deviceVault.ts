@@ -57,8 +57,9 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 
 async function getDeviceKey(database: IDBDatabase): Promise<CryptoKey> {
   const read = database.transaction(KEY_STORE, 'readonly')
+  const readDone = transactionDone(read)
   const existing = await requestResult(read.objectStore(KEY_STORE).get(KEY_ID)) as CryptoKey | undefined
-  await transactionDone(read)
+  await readDone
   if (existing) return existing
 
   const generated = await crypto.subtle.generateKey(
@@ -113,8 +114,9 @@ export async function saveDeviceSecret(id: string, value: string): Promise<void>
 export async function loadDeviceSecret(id: string): Promise<string | null> {
   const database = await openDatabase()
   const read = database.transaction(VALUE_STORE, 'readonly')
+  const readDone = transactionDone(read)
   const record = await requestResult(read.objectStore(VALUE_STORE).get(id)) as EncryptedRecord | undefined
-  await transactionDone(read)
+  await readDone
   if (!record) return null
   if (record.version !== 1 || typeof record.iv !== 'string' || typeof record.ciphertext !== 'string') {
     throw new Error('The saved browser secret has an unsupported format.')

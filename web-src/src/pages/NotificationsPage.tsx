@@ -20,19 +20,7 @@ export function NotificationsPage() {
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const events = useNostrStore((s) => s.events)
   const profiles = useNostrStore((s) => s.profiles)
-  const subscribeNotifications = useNostrStore((s) => s.subscribeNotifications)
   const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!pubkey) return
-    setLoading(true)
-    const unsub = subscribeNotifications(pubkey)
-    const timer = setTimeout(() => setLoading(false), 2500)
-    return () => {
-      clearTimeout(timer)
-      unsub()
-    }
-  }, [pubkey, subscribeNotifications])
 
   useEffect(() => {
     if (notificationIds.length > 0) setLoading(false)

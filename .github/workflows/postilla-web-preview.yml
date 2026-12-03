@@ -44,9 +44,6 @@ jobs:
 
       - name: Build Postilla Web
         working-directory: source/web-src
-        env:
-          VITE_BREEZ_API_KEY: ${{ secrets.BREEZ_API_KEY }}
-          VITE_POSTILLA_TRANSLATION_API: ${{ vars.POSTILLA_TRANSLATION_API }}
         run: npm run build
 
       - name: Checkout existing GitHub Pages site

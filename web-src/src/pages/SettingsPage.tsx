@@ -7,6 +7,7 @@ import {
   Wallet,
   Shield,
   Languages,
+  Type,
   Plus,
   Trash2,
   RotateCcw,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
-import { useSettingsStore, POSTILLA_LANGUAGES, type PostillaLanguage } from '../lib/store/useSettingsStore'
+import { useSettingsStore, POSTILLA_LANGUAGES, type PostillaLanguage, type PostillaTextSize } from '../lib/store/useSettingsStore'
 import { parseNwcUri } from '../lib/nostr/nip57'
 import { RelayPreferencesSection } from '../components/RelayPreferencesSection'
 import { t } from '../lib/i18n'
@@ -105,6 +106,26 @@ export function SettingsPage() {
         </p>
       </section>
 
+
+      <section className="p-4 space-y-2">
+        <h2 className="font-semibold text-sm flex items-center gap-2">
+          <Type className="w-4 h-4 text-[var(--postilla-accent)]" />
+          {t(settings.language, 'textSize')}
+        </h2>
+        <select
+          aria-label={t(settings.language, 'textSize')}
+          value={settings.textSize}
+          onChange={(event) => settings.setTextSize(event.target.value as PostillaTextSize)}
+          className="w-full rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-3 py-2 text-sm"
+        >
+          <option value="small">{t(settings.language, 'textSizeSmall')}</option>
+          <option value="normal">{t(settings.language, 'textSizeNormal')}</option>
+          <option value="large">{t(settings.language, 'textSizeLarge')}</option>
+        </select>
+        <p className="text-xs text-[var(--postilla-secondary)]">
+          {t(settings.language, 'textSizeDescription')}
+        </p>
+      </section>
 
       {/* Relays */}
       <section className="p-4 space-y-3">

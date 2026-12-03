@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Postilla",
+  "short_name": "Postilla",
+  "description": "A place for things worth sharing.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1B1916",
+  "theme_color": "#1B1916",
+  "icons": [
+    {
+      "src": "postilla-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

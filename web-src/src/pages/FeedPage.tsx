@@ -15,6 +15,7 @@ import { evaluateNoteSpam, isTopLevelNote } from '../lib/nostr/spamFilter'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore, type FeedTab } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
+import { t } from '../lib/i18n'
 import { Composer } from '../components/Composer'
 import { NoteCard } from '../components/NoteCard'
 
@@ -205,11 +206,11 @@ export function FeedPage() {
       <div className="sticky top-[52px] md:top-0 z-20 bg-[var(--postilla-bg)]/90 backdrop-blur-md border-b border-[var(--postilla-border)] flex overflow-x-auto text-xs sm:text-sm font-medium">
         {(
           [
-            ['global', language === 'it' ? 'Per te' : 'For You', Globe],
-            ['trending', language === 'it' ? 'Tendenze' : 'Trending', TrendingUp],
+            ['global', t(language, 'forYou'), Globe],
+            ['trending', t(language, 'trending'), TrendingUp],
             ['firewisp', 'Postilla', Flame],
-            ['following', language === 'it' ? 'Seguiti' : 'Follows', Users],
-            ['extended', language === 'it' ? 'Esteso' : 'Extended', Network],
+            ['following', t(language, 'follows'), Users],
+            ['extended', t(language, 'extended'), Network],
           ] as [FeedTab, string, typeof Flame][]
         ).map(([id, label, Icon]) => (
           <button
@@ -230,11 +231,11 @@ export function FeedPage() {
       {tab === 'trending' && (
         <div className="flex gap-2 overflow-x-auto border-b border-[var(--postilla-border)] px-3 py-2">
           {([
-            ['all', language === 'it' ? 'Tutti' : 'All'],
-            ['posts', language === 'it' ? 'Post' : 'Posts'],
-            ['images', language === 'it' ? 'Immagini' : 'Images'],
-            ['videos', language === 'it' ? 'Video' : 'Videos'],
-            ['articles', language === 'it' ? 'Articoli' : 'Articles'],
+            ['all', t(language, 'all')],
+            ['posts', t(language, 'posts')],
+            ['images', t(language, 'images')],
+            ['videos', t(language, 'videosFilter')],
+            ['articles', t(language, 'articlesFilter')],
           ] as const).map(([id, label]) => (
             <button key={id} onClick={() => setTrendingFilter(id)} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${trendingFilter === id ? 'border-[var(--postilla-accent)] bg-[var(--postilla-accent)]/15 text-[var(--postilla-accent)]' : 'border-[var(--postilla-border)] text-[var(--postilla-secondary)]'}`}>{label}</button>
           ))}

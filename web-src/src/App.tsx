@@ -63,6 +63,7 @@ export function App() {
   const dmRelays = useSettingsStore((s) => s.dmRelays)
   const toastMessage = useNostrStore((s) => s.toastMessage)
   const setToast = useNostrStore((s) => s.setToast)
+  const language = useSettingsStore((s) => s.language)
   const encryptedNwc = useSettingsStore((s) => s.encryptedNwc)
   const setNwcUri = useSettingsStore((s) => s.setNwcUri)
 

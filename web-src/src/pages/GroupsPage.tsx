@@ -141,7 +141,7 @@ export function GroupsPage() {
     [rooms],
   )
   const isAdmin = Boolean(pubkey && room?.admins.some((admin) => admin.pubkey === pubkey.toLowerCase()))
-  const isMember = Boolean(pubkey && room?.members.includes(pubkey.toLowerCase()))
+  const isMember = Boolean(pubkey && room?.currentUserMembership === true)
   const canWrite = canWriteToGroup(room?.metadata ? { isRestricted: room.metadata.isRestricted } : null, Boolean(pubkey), isMember, isAdmin)
   const openRoom = (relayUrl: string, groupId: string) => {
     setStatus(null)

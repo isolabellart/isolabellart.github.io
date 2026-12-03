@@ -103,6 +103,31 @@ export function parseGroupAdmins(event: Event): GroupAdmin[] {
     })
 }
 
+/**
+ * Resolve a user's current membership from the latest NIP-29 moderation event.
+ * kind:39002 is optional and may be partial, so it is not authoritative here.
+ * Per NIP-29, no matching kind:9000/9001 event means the user is not a member.
+ */
+export function parseCurrentGroupMembership(
+  events: Event[],
+  pubkey: string,
+  groupId: string,
+): { isMember: boolean; updatedAt: number } {
+  const target = pubkey.toLowerCase()
+  const latest = events
+    .filter((event) =>
+      (event.kind === NIP29.PUT_USER || event.kind === NIP29.REMOVE_USER) &&
+      event.tags.some((tag) => tag[0] === 'h' && tag[1] === groupId) &&
+      event.tags.some((tag) => tag[0] === 'p' && tag[1]?.toLowerCase() === target),
+    )
+    .sort((a, b) => b.created_at - a.created_at || b.id.localeCompare(a.id))[0]
+
+  return {
+    isMember: latest?.kind === NIP29.PUT_USER,
+    updatedAt: latest?.created_at ?? 0,
+  }
+}
+
 export function parseGroupMembers(event: Event): string[] {
   if (event.kind !== NIP29.GROUP_MEMBERS) return []
   return [...new Set(event.tags

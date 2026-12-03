@@ -16,6 +16,7 @@ import {
   parseGroupAdmins,
   parseGroupIdentifier,
   parseGroupMembers,
+  parseCurrentGroupMembership,
   parseGroupMetadata,
   parseSimpleGroups,
   randomGroupId,
@@ -96,6 +97,22 @@ describe('NIP-29 group protocol helpers', () => {
       ['p', 'd'.repeat(64)],
       ['p', pubkey],
     ])).sort()).toEqual([pubkey, 'd'.repeat(64)].sort())
+  })
+
+  it('resolves membership from the latest kind-9000/9001 event, not kind-39002', () => {
+    const memberAdded = event(NIP29.PUT_USER, [['h', 'atelier'], ['p', pubkey]])
+    const memberRemoved = event(NIP29.REMOVE_USER, [['h', 'atelier'], ['p', pubkey]])
+    const otherGroup = event(NIP29.REMOVE_USER, [['h', 'elsewhere'], ['p', pubkey]])
+    const otherUser = event(NIP29.PUT_USER, [['h', 'atelier'], ['p', 'd'.repeat(64)]])
+
+    expect(parseCurrentGroupMembership([], pubkey, 'atelier')).toEqual({
+      isMember: false,
+      updatedAt: 0,
+    })
+    expect(parseCurrentGroupMembership([memberAdded], pubkey, 'atelier').isMember).toBe(true)
+    expect(parseCurrentGroupMembership([memberAdded, memberRemoved], pubkey, 'atelier').isMember).toBe(false)
+    expect(parseCurrentGroupMembership([memberRemoved, memberAdded], pubkey, 'atelier').isMember).toBe(true)
+    expect(parseCurrentGroupMembership([otherGroup, otherUser], pubkey, 'atelier').isMember).toBe(false)
   })
 
   it('round-trips the NIP-51 kind-10009 group list tags', () => {

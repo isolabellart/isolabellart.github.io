@@ -15,6 +15,7 @@ import {
   parseGroupMetadata,
   parseGroupAdmins,
   parseGroupMembers,
+  parseCurrentGroupMembership,
   parseSimpleGroups,
   buildSimpleGroupsTags,
   buildGroupTemplate,
@@ -45,6 +46,8 @@ export interface GroupRoom {
   metadata: GroupMetadata | null
   admins: GroupAdmin[]
   members: string[]
+  currentUserMembership: boolean | null
+  membershipUpdatedAt: number
   messages: GroupMessage[]
   unreadCount: number
   lastSeenId: string | null
@@ -122,6 +125,8 @@ function makeRoom(relayUrl: string, groupId: string, persisted?: Partial<Persist
     metadata: persisted?.metadata ?? null,
     admins: persisted?.admins ?? [],
     members: persisted?.members ?? [],
+    currentUserMembership: null,
+    membershipUpdatedAt: 0,
     messages: [],
     unreadCount: 0,
     lastSeenId: persisted?.lastSeenId ?? null,
@@ -445,6 +450,58 @@ export const useGroupStore = create<GroupState>((set, get) => ({
       },
     })
     add(members)
+
+    // The members snapshot (kind:39002) is optional and can be partial.
+    // Resolve this account's membership from the canonical kind:9000/9001 history.
+    if (currentOwner) {
+      void nostrPool.query([relay], {
+        kinds: [NIP29.PUT_USER, NIP29.REMOVE_USER],
+        '#h': [groupId],
+        '#p': [currentOwner],
+        limit: 500,
+      }, 5000).then((events) => {
+        if (ownerPubkey !== currentOwner || !get().rooms[key]) return
+        const membership = parseCurrentGroupMembership(events, currentOwner, groupId)
+        const current = get().rooms[key]
+        if (!current || membership.updatedAt < current.membershipUpdatedAt) return
+        const rooms = {
+          ...get().rooms,
+          [key]: {
+            ...current,
+            currentUserMembership: membership.isMember,
+            membershipUpdatedAt: membership.updatedAt,
+          },
+        }
+        set({ rooms })
+      }).catch(() => {
+        // Keep membership unknown; restricted groups remain non-writable until verified.
+      })
+
+      const membership = nostrPool.subscribe([relay], {
+        kinds: [NIP29.PUT_USER, NIP29.REMOVE_USER],
+        '#h': [groupId],
+        '#p': [currentOwner],
+        limit: 20,
+      }, {
+        onevent: (event) => {
+          if (ownerPubkey !== currentOwner || eventGroupId(event) !== groupId) return
+          if (event.kind !== NIP29.PUT_USER && event.kind !== NIP29.REMOVE_USER) return
+          if (!event.tags.some((tag) => tag[0] === 'p' && tag[1]?.toLowerCase() === currentOwner)) return
+          const current = get().rooms[key]
+          if (!current || event.created_at < current.membershipUpdatedAt) return
+          const rooms = {
+            ...get().rooms,
+            [key]: {
+              ...current,
+              currentUserMembership: event.kind === NIP29.PUT_USER,
+              membershipUpdatedAt: event.created_at,
+            },
+          }
+          set({ rooms })
+        },
+      })
+      add(membership)
+    }
   },
 
   unsubscribeGroup: (relayUrl, groupId) => {

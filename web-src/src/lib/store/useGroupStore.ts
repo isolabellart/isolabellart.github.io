@@ -348,9 +348,23 @@ export const useGroupStore = create<GroupState>((set, get) => ({
         const isActive = get().activeGroupKey === key
         const isNewSinceRead = incoming.createdAt > current.lastSeenAt || (incoming.createdAt === current.lastSeenAt && incoming.id !== current.lastSeenId)
         const unreadCount = isIncoming && !isActive && isNewSinceRead ? current.unreadCount + 1 : current.unreadCount
+        const lastSeenAt = isIncoming && isActive
+          ? Math.max(current.lastSeenAt, incoming.createdAt)
+          : current.lastSeenAt
+        const lastSeenId = isIncoming && isActive && incoming.createdAt >= current.lastSeenAt
+          ? incoming.id
+          : current.lastSeenId
         const rooms = {
           ...get().rooms,
-          [key]: { ...current, messages, unreadCount, lastMessageAt: Math.max(current.lastMessageAt, incoming.createdAt), error: null },
+          [key]: {
+            ...current,
+            messages,
+            unreadCount,
+            lastSeenAt,
+            lastSeenId,
+            lastMessageAt: Math.max(current.lastMessageAt, incoming.createdAt),
+            error: null,
+          },
         }
         set({ rooms })
       },

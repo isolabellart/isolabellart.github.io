@@ -5,7 +5,18 @@ import { sanitizeRelayUrl } from '../sanitize'
 
 export type RelayStatus = 'connecting' | 'connected' | 'disconnected' | 'error'
 
-export interface RelayAuthSigner {\n  readonly canSign: boolean\n  signEvent(template: EventTemplate): Promise<Event>\n}\n\nlet authSignerProvider: (() => RelayAuthSigner | null) = () => null\n\nexport function setNostrAuthSignerProvider(provider: () => RelayAuthSigner | null): void {\n  authSignerProvider = provider\n}\n\nexport interface PublishResult {
+export interface RelayAuthSigner {
+  readonly canSign: boolean
+  signEvent(template: EventTemplate): Promise<Event>
+}
+
+let authSignerProvider: (() => RelayAuthSigner | null) = () => null
+
+export function setNostrAuthSignerProvider(provider: () => RelayAuthSigner | null): void {
+  authSignerProvider = provider
+}
+
+export interface PublishResult {
   relay: string
   ok: boolean
   reason?: string
@@ -16,6 +27,16 @@ class FireWispPool {
   private statuses = new Map<string, RelayStatus>()
   private statusListeners = new Set<(statuses: Record<string, RelayStatus>) => void>()
   private probeSockets = new Map<string, number>()
+
+  constructor() {
+    // Configure NIP-42 at pool creation so sockets opened before login can
+    // answer later challenges with the current browser signer.
+    this.pool.automaticallyAuth = () => async (template) => {
+      const signer = authSignerProvider()
+      if (!signer?.canSign) throw new Error('Sign in with a Nostr signer to authenticate this relay.')
+      return signer.signEvent(template) as any
+    }
+  }
 
   getStatuses(): Record<string, RelayStatus> {
     const out: Record<string, RelayStatus> = {}

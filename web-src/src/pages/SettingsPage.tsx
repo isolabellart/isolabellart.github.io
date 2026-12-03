@@ -15,10 +15,10 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
-import { useSettingsStore } from '../lib/store/useSettingsStore'
+import { useSettingsStore, POSTILLA_LANGUAGES, type PostillaLanguage } from '../lib/store/useSettingsStore'
 import { parseNwcUri } from '../lib/nostr/nip57'
 import { RelayPreferencesSection } from '../components/RelayPreferencesSection'
-import { encryptNwcUri, decryptNwcUri } from '../lib/crypto/nwcVault'
+import { decryptNwcUri, rememberNwcUri, forgetRememberedNwcUri, DEVICE_NWC_MARKER } from '../lib/crypto/nwcVault'
 
 export function SettingsPage() {
   const settings = useSettingsStore()
@@ -34,35 +34,45 @@ export function SettingsPage() {
   const [nwcInput, setNwcInput] = useState(settings.nwcUri)
   useEffect(() => { setNwcInput(settings.nwcUri) }, [settings.nwcUri])
   const [nwcStatus, setNwcStatus] = useState<string | null>(null)
-  const [nwcPassphrase, setNwcPassphrase] = useState('')
-  const saveEncryptedNwc = async () => {
-    if (!parseNwcUri(nwcInput)) { setNwcStatus('Invalid nostr+walletconnect:// URI'); return }
+  const [legacyNwcPassphrase, setLegacyNwcPassphrase] = useState('')
+  const isDeviceNwcSaved = settings.encryptedNwc === DEVICE_NWC_MARKER
+  const isLegacyNwcSaved = Boolean(settings.encryptedNwc && !isDeviceNwcSaved)
+
+  const savePersistentNwc = async () => {
+    if (!parseNwcUri(nwcInput)) {
+      setNwcStatus('Invalid nostr+walletconnect:// URI')
+      return
+    }
     try {
-      const encrypted = await encryptNwcUri(nwcInput, nwcPassphrase)
-      settings.setEncryptedNwc(encrypted)
+      await rememberNwcUri(nwcInput)
+      settings.setEncryptedNwc(DEVICE_NWC_MARKER)
       settings.setNwcUri(nwcInput)
-      setNwcStatus('NWC connection encrypted and saved. It remains unlocked only for this session.')
-    } catch (e) { setNwcStatus(e instanceof Error ? e.message : String(e)) }
-  }
-  const unlockEncryptedNwc = async () => {
-    if (!settings.encryptedNwc) return
-    try {
-      const uri = await decryptNwcUri(settings.encryptedNwc, nwcPassphrase)
-      if (!parseNwcUri(uri)) throw new Error('The decrypted NWC URI is not valid.')
-      settings.setNwcUri(uri); setNwcInput(uri)
-      setNwcStatus('Encrypted NWC connection unlocked in memory.')
-    } catch (e) { setNwcStatus(e instanceof Error ? e.message : String(e)) }
+      setNwcStatus('NWC wallet saved encrypted on this device. It will reconnect after refresh.')
+    } catch (error) {
+      setNwcStatus(error instanceof Error ? error.message : String(error))
+    }
   }
 
+  const migrateLegacyNwc = async () => {
+    if (!settings.encryptedNwc || !isLegacyNwcSaved) return
+    try {
+      const uri = await decryptNwcUri(settings.encryptedNwc, legacyNwcPassphrase)
+      if (!parseNwcUri(uri)) throw new Error('The decrypted NWC URI is not valid.')
+      await rememberNwcUri(uri)
+      settings.setEncryptedNwc(DEVICE_NWC_MARKER)
+      settings.setNwcUri(uri)
+      setNwcInput(uri)
+      setLegacyNwcPassphrase('')
+      setNwcStatus('Saved NWC wallet migrated to this device. It will reconnect after refresh.')
+    } catch (error) {
+      setNwcStatus(error instanceof Error ? error.message : String(error))
+    }
+  }
   const [exportPass, setExportPass] = useState('')
   const [exported, setExported] = useState<string | null>(null)
   const [exportErr, setExportErr] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [deepLApiKey, setDeepLApiKey] = useState(() => { try { return sessionStorage.getItem('postilla_deepl_api_key') || '' } catch { return '' } })
-  const [deepLTarget, setDeepLTarget] = useState(() => { try { return sessionStorage.getItem('postilla_deepl_target') || (navigator.language || 'it').split('-')[0].toUpperCase() } catch { return 'IT' } })
-  const [deepLStatus, setDeepLStatus] = useState('')
-  const saveDeepL = () => { try { sessionStorage.setItem('postilla_deepl_api_key', deepLApiKey.trim()); sessionStorage.setItem('postilla_deepl_target', deepLTarget); setDeepLStatus('Key kept for this browser session only.') } catch { setDeepLStatus('Session storage is unavailable in this browser.') } }
-  const clearDeepL = () => { try { sessionStorage.removeItem('postilla_deepl_api_key'); sessionStorage.removeItem('postilla_deepl_target') } catch {}; setDeepLApiKey(''); setDeepLStatus('DeepL key cleared.') }
+
 
   return (
     <div className="divide-y divide-[var(--postilla-border)]">
@@ -73,16 +83,27 @@ export function SettingsPage() {
         </p>
       </div>
 
-      <section className="p-4 space-y-3">
-        <h2 className="font-semibold text-sm flex items-center gap-2"><Languages className="w-4 h-4 text-[var(--postilla-accent)]"/>DeepL translation</h2>
-        <input type="password" autoComplete="off" value={deepLApiKey} onChange={e=>setDeepLApiKey(e.target.value)} placeholder="DeepL API key" className="w-full rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[var(--postilla-accent)]" />
-        <select value={deepLTarget} onChange={e=>setDeepLTarget(e.target.value)} className="w-full rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-3 py-2 text-xs">
-          <option value="IT">Italian</option><option value="EN">English</option><option value="FR">French</option><option value="DE">German</option><option value="ES">Spanish</option><option value="PT-BR">Portuguese (Brazil)</option><option value="JA">Japanese</option><option value="NL">Dutch</option>
+      <section className="p-4 space-y-2">
+        <h2 className="font-semibold text-sm flex items-center gap-2">
+          <Languages className="w-4 h-4 text-[var(--postilla-accent)]" />
+          Interface language
+        </h2>
+        <select
+          value={settings.language}
+          onChange={(event) => settings.setLanguage(event.target.value as PostillaLanguage)}
+          className="w-full rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-3 py-2 text-sm"
+        >
+          {POSTILLA_LANGUAGES.map((code) => (
+            <option key={code} value={code}>
+              {({ en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', ja: '日本語', ko: '한국어', nl: 'Nederlands', pt: 'Português', ru: 'Русский', zh: '简体中文' } as const)[code]}
+            </option>
+          ))}
         </select>
-        <div className="flex gap-2"><button onClick={saveDeepL} className="rounded-lg bg-[var(--postilla-accent)] px-3 py-2 text-xs font-semibold text-[#1B1916]">Keep for this session</button><button onClick={clearDeepL} className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs">Clear key</button></div>
-        {deepLStatus && <p className="text-xs text-[var(--postilla-secondary)]">{deepLStatus}</p>}
-        <p className="text-xs text-[var(--postilla-secondary)]">The key is kept in session storage and is removed when the browser session ends. Translation requires the Postilla backend proxy; it is not sent directly to DeepL from this page. Browser storage is not equivalent to Android encrypted preferences.</p>
+        <p className="text-xs text-[var(--postilla-secondary)]">
+          The interface language is saved in this browser and used automatically on your next visit.
+        </p>
       </section>
+
 
       {/* Relays */}
       <section className="p-4 space-y-3">
@@ -277,7 +298,7 @@ export function SettingsPage() {
           Lightning Wallet (NWC — NIP-47)
         </h2>
         <p className="text-xs text-[var(--postilla-secondary)]">
-          Connect an NWC wallet for one-click zaps. The active URI is kept in memory only. You may optionally save an AES-256-GCM encrypted copy in this browser, protected by a separate passphrase; only ciphertext is persisted.
+          Connect your existing Lightning wallet with its NWC connection URI. When remembered, the URI is encrypted locally with a non-extractable browser key and restored after every refresh. It is not uploaded to Postilla or to a relay.
         </p>
         <input
           type="password"
@@ -287,25 +308,67 @@ export function SettingsPage() {
           autoComplete="off"
           className="w-full px-3 py-2 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] text-xs font-mono focus:outline-none focus:border-[var(--postilla-accent)]"
         />
-        <input
-          type="password"
-          value={nwcPassphrase}
-          onChange={(e) => setNwcPassphrase(e.target.value)}
-          placeholder="Encryption passphrase (minimum 8 characters)"
-          autoComplete="new-password"
-          className="w-full px-3 py-2 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
-        />
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => {
-            if (!parseNwcUri(nwcInput)) { setNwcStatus('Invalid nostr+walletconnect:// URI'); return }
-            settings.setNwcUri(nwcInput); setNwcStatus('NWC unlocked in memory only.')
-          }} className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs">Use for this session</button>
-          <button onClick={() => void saveEncryptedNwc()} className="rounded-lg bg-[var(--postilla-accent)] px-3 py-2 text-xs font-semibold text-[#1B1916]">Encrypt &amp; save</button>
-          {settings.encryptedNwc && <button onClick={() => void unlockEncryptedNwc()} className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs">Unlock saved NWC</button>}
-          {settings.encryptedNwc && <button onClick={() => { settings.setEncryptedNwc(null); settings.setNwcUri(''); setNwcInput(''); setNwcStatus('Encrypted NWC copy deleted.') }} className="rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-300">Delete encrypted copy</button>}
-          <button onClick={() => { settings.setNwcUri(''); setNwcStatus('Active NWC connection cleared from memory.') }} className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs">Lock / clear session</button>
+          <button
+            onClick={() => {
+              if (!parseNwcUri(nwcInput)) { setNwcStatus('Invalid nostr+walletconnect:// URI'); return }
+              settings.setNwcUri(nwcInput)
+              setNwcStatus('NWC connected for this browser session.')
+            }}
+            className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs"
+          >
+            Use for this session
+          </button>
+          <button
+            onClick={() => void savePersistentNwc()}
+            className="rounded-lg bg-[var(--postilla-accent)] px-3 py-2 text-xs font-semibold text-[#1B1916]"
+          >
+            Remember on this device
+          </button>
+          {isDeviceNwcSaved && (
+            <button
+              onClick={async () => {
+                await forgetRememberedNwcUri()
+                settings.setEncryptedNwc(null)
+                settings.setNwcUri('')
+                setNwcInput('')
+                setNwcStatus('Saved NWC wallet removed from this device.')
+              }}
+              className="rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-300"
+            >
+              Forget saved wallet
+            </button>
+          )}
+          <button
+            onClick={() => { settings.setNwcUri(''); setNwcStatus('Active NWC connection cleared from memory.') }}
+            className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs"
+          >
+            Disconnect for this session
+          </button>
         </div>
-        {settings.encryptedNwc && <p className="text-xs text-emerald-400">Encrypted NWC copy is present in this browser. Reloading or signing out locks the active connection.</p>}
+        {isLegacyNwcSaved && (
+          <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+            <p className="text-xs text-[var(--postilla-secondary)]">
+              An older passphrase-protected NWC copy was found. Unlock it once to migrate it to the new persistent browser vault.
+            </p>
+            <input
+              type="password"
+              value={legacyNwcPassphrase}
+              onChange={(e) => setLegacyNwcPassphrase(e.target.value)}
+              placeholder="Old NWC passphrase"
+              autoComplete="current-password"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs"
+            />
+            <button onClick={() => void migrateLegacyNwc()} className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs">
+              Unlock and migrate
+            </button>
+          </div>
+        )}
+        {isDeviceNwcSaved && (
+          <p className="text-xs text-emerald-400">
+            NWC is remembered on this browser and will be restored after refresh. Browser-profile access and same-origin scripts can still use the unlocked wallet; this is not equivalent to Android's protected keystore.
+          </p>
+        )}
         {nwcStatus && <p role="status" className="text-xs text-[var(--postilla-accent)]">{nwcStatus}</p>}
       </section>
 

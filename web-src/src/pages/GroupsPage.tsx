@@ -73,7 +73,6 @@ export function GroupsPage() {
   const discoveryLoading = useGroupStore((state) => state.discoveryLoading)
   const loadingGroups = useGroupStore((state) => state.loadingGroups)
   const storeError = useGroupStore((state) => state.error)
-  const loadJoinedGroups = useGroupStore((state) => state.loadJoinedGroups)
   const subscribeGroup = useGroupStore((state) => state.subscribeGroup)
   const setActiveGroup = useGroupStore((state) => state.setActiveGroup)
   const markRead = useGroupStore((state) => state.markRead)
@@ -118,10 +117,6 @@ export function GroupsPage() {
   const [inviteLink, setInviteLink] = useState<string | null>(null)
 
   useEffect(() => {
-    if (pubkey) void loadJoinedGroups(pubkey)
-  }, [pubkey, loadJoinedGroups])
-
-  useEffect(() => {
     if (!activeKey || !relayParam || !idParam) {
       setActiveGroup(null)
       setReplyTarget(null)
@@ -147,7 +142,7 @@ export function GroupsPage() {
   )
   const isAdmin = Boolean(pubkey && room?.admins.some((admin) => admin.pubkey === pubkey.toLowerCase()))
   const isMember = Boolean(pubkey && room?.members.includes(pubkey.toLowerCase()))
-  const canWrite = Boolean(pubkey && (!room?.metadata?.isRestricted || isMember || isAdmin))
+  const canWrite = Boolean(pubkey && (!room?.metadata?.isPrivate || isMember || isAdmin) && (!room?.metadata?.isRestricted || isMember || isAdmin))
   const openRoom = (relayUrl: string, groupId: string) => {
     setStatus(null)
     setSearchParams({ relay: relayUrl, id: groupId })

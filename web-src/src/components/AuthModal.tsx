@@ -117,11 +117,7 @@ export function AuthModal() {
             <ShieldCheck className="w-6 h-6 text-[var(--postilla-accent)]" />
             <h2 className="text-lg font-bold">{t(language, 'authBackupTitle')}</h2>
           </div>
-          <p className="text-sm text-[#a6a49c] mb-4">
-            There is no password reset on Nostr. Save your 12-word recovery phrase or export a
-            password-protected <code className="text-[var(--postilla-accent)]">ncryptsec1</code> backup before
-            continuing.
-          </p>
+          <p className="text-sm text-[#a6a49c] mb-4">{t(language, 'backupExplainer')}</p>
 
           <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border)] mb-3">
             {words.map((w, idx) => (
@@ -175,7 +171,7 @@ export function AuthModal() {
                 }}
                 className="px-3 py-2 rounded-lg bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] text-xs font-semibold cursor-pointer"
               >
-                Encrypt
+                {t(language, 'encrypt')}
               </button>
             </div>
             {exportedNcryptsec && (
@@ -187,7 +183,7 @@ export function AuthModal() {
                   onClick={() => void copyToClipboard(exportedNcryptsec, 'ncryptsec')}
                   className="px-2.5 py-1 rounded bg-[var(--postilla-inset)] text-xs cursor-pointer"
                 >
-                  {copiedText === 'ncryptsec' ? 'Copied' : 'Copy'}
+                  {copiedText === 'ncryptsec' ? t(language, 'copied') : t(language, 'copy')}
                 </button>
               </div>
             )}
@@ -203,8 +199,7 @@ export function AuthModal() {
               className="mt-0.5 accent-[var(--postilla-accent)]"
             />
             <span>
-              I have safely stored my recovery phrase or encrypted backup and understand Postilla
-              cannot recover my key.
+{t(language, 'backupAcknowledgement')}
             </span>
           </label>
 
@@ -281,7 +276,7 @@ export function AuthModal() {
                 }}
                 className="px-3 py-1.5 rounded-lg bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] text-xs font-semibold cursor-pointer"
               >
-                Unlock
+                {t(language, 'unlock')}
               </button>
             </div>
           </div>
@@ -323,10 +318,7 @@ export function AuthModal() {
 
         {tab === 'extension' && (
           <div className="space-y-3">
-            <p className="text-xs text-[#a6a49c] leading-relaxed">
-              Recommended for web: sign in using a NIP-07 Nostr browser extension (Alby, nos2x,
-              Flamingo). Your private key never touches this page.
-            </p>
+            <p className="text-xs text-[#a6a49c] leading-relaxed">{t(language, 'extensionHelp')}</p>
             <button
               disabled={busy}
               onClick={async () => {
@@ -350,10 +342,7 @@ export function AuthModal() {
 
         {tab === 'bunker' && (
           <div className="space-y-3">
-            <p className="text-xs text-[#a6a49c] leading-relaxed">
-              Keep your private key safely on your phone (Amber) or nsec.app using NIP-46 Nostr
-              Connect.
-            </p>
+            <p className="text-xs text-[#a6a49c] leading-relaxed">{t(language, 'bunkerHelp')}</p>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -402,7 +391,7 @@ export function AuthModal() {
                       onClick={() => void copyToClipboard(qrUri, 'qr')}
                       className="text-[11px] text-[#ff8a3d] hover:underline cursor-pointer"
                     >
-                      {copiedText === 'qr' ? '{t(language, 'copied')} nostrconnect URI' : '{t(language, 'copy')} nostrconnect:// URI'}
+                      {copiedText === 'qr' ? t(language, 'qrCopied') : t(language, 'qrCopy')}
                     </button>
                   )}
                 </div>
@@ -413,12 +402,7 @@ export function AuthModal() {
 
         {tab === 'key' && (
           <div className="space-y-3">
-            <p className="text-xs text-[#a6a49c] leading-relaxed">
-              Enter an encrypted <code className="text-[var(--postilla-accent)]">ncryptsec1…</code>, a 12/24-word
-              recovery phrase (NIP-06), an <code className="text-[var(--postilla-accent)]">nsec1…</code>, or an{' '}
-              <code className="text-[var(--postilla-accent)]">npub1…</code> for watch-only mode. Keys stay in
-              memory only and are never saved in plaintext.
-            </p>
+            <p className="text-xs text-[#a6a49c] leading-relaxed">{t(language, 'authKeyHelp')}</p>
             <textarea
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
@@ -434,8 +418,8 @@ export function AuthModal() {
                 onChange={(e) => setPassphrase(e.target.value)}
                 placeholder={
                   needsPassphrase
-                    ? 'Enter ncryptsec passphrase (required)'
-                    : 'Optional BIP-39 passphrase'
+                    ? t(language, 'requiredNcryptsecPassphrase')
+                    : t(language, 'optionalBip39Passphrase')
                 }
                 className="w-full px-3 py-2 rounded-xl bg-[var(--postilla-bg)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
               />
@@ -481,18 +465,14 @@ export function AuthModal() {
               className="w-full py-2.5 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] disabled:opacity-40 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-              Sign In
+              {t(language, 'signInAction')}
             </button>
           </div>
         )}
 
         {tab === 'create' && (
           <div className="space-y-3">
-            <p className="text-xs text-[#a6a49c] leading-relaxed">
-              Generate a brand-new sovereign Nostr identity using a 12-word BIP-39 recovery phrase
-              (compatible with Postilla Android and Amber). No email, phone number, or Google
-              account required.
-            </p>
+            <p className="text-xs text-[#a6a49c] leading-relaxed">{t(language, 'createIdentityHelp')}</p>
             <button
               onClick={() => {
                 setError(null)

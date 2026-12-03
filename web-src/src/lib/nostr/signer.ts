@@ -176,21 +176,6 @@ function fromHex(value: string): Uint8Array {
   return Uint8Array.from(value.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16))
 }
 
-export type Nip46ReconnectData =
-  | { mode: 'bunker-uri'; uri: string }
-  | { mode: 'nostr-connect'; uri: string; clientSecret: string }
-
-function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-function fromHex(value: string): Uint8Array {
-  if (!/^(?:[0-9a-f]{2}){32}$/i.test(value)) {
-    throw new Error('Invalid saved Nostr Connect client key.')
-  }
-  return Uint8Array.from(value.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16))
-}
-
 export class Nip46BunkerSigner implements FireWispSigner {
   readonly method: AuthMethod = 'bunker'
   readonly pubkey: string

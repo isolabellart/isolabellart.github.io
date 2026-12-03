@@ -1,0 +1,51 @@
+name: Postilla Web validation
+
+on:
+  push:
+    branches:
+      - work/postilla-web-foundation-20261203
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postilla-web-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: web-src
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        working-directory: web-src
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: web-src
+        run: npm test
+
+      - name: Build PWA preview
+        working-directory: web-src
+        env:
+          POSTILLA_BASE_PATH: /web-preview/
+        run: |
+          npm run build
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js

@@ -75,18 +75,35 @@ export async function unwrapGiftWrap(
     return null
   }
 
-  const pTag = rumor.tags?.find((t) => t[0] === 'p' && t[1])?.[1]?.toLowerCase()
-  if (!pTag) return null
-
   const myPubkey = signer.pubkey.toLowerCase()
+  const wrapRecipients = wrap.tags
+    .filter((tag) => tag[0] === 'p' && tag[1])
+    .map((tag) => tag[1].toLowerCase())
+  if (!wrapRecipients.includes(myPubkey)) return null
+
+  const computedRumorId = getEventHash(rumor)
+  if (rumor.id && rumor.id.toLowerCase() !== computedRumorId) return null
+
+  const rumorRecipients = (rumor.tags ?? [])
+    .filter((tag) => tag[0] === 'p' && tag[1] && /^[0-9a-f]{64}$/i.test(tag[1]))
+    .map((tag) => tag[1].toLowerCase())
+  if (rumorRecipients.length === 0) return null
+
   const sender = seal.pubkey.toLowerCase()
-  const peerPubkey = sender === myPubkey ? pTag : sender
+  // Incoming rumors must explicitly address this account. A sender's self-copy
+  // is wrapped to the sender, while its rumor still addresses the remote peer.
+  if (sender !== myPubkey && !rumorRecipients.includes(myPubkey)) return null
+
+  const recipientPubkey = sender === myPubkey
+    ? rumorRecipients.find((recipient) => recipient !== myPubkey) ?? myPubkey
+    : myPubkey
+  const peerPubkey = sender === myPubkey ? recipientPubkey : sender
 
   return {
-    id: rumor.id || getEventHash(rumor),
+    id: computedRumorId,
     wrapId: wrap.id,
     senderPubkey: sender,
-    recipientPubkey: pTag,
+    recipientPubkey,
     peerPubkey,
     content: rumor.content || '',
     createdAt: rumor.created_at,

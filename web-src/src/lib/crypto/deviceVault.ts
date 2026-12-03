@@ -76,10 +76,42 @@ async function getDeviceKey(database: IDBDatabase): Promise<CryptoKey> {
       false,
       ['encrypt', 'decrypt'],
     )
+
+    // Serialize key creation across tabs. A second tab may have generated its
+    // own candidate after the initial read; re-check inside the readwrite
+    // transaction and never overwrite an already-created device key.
     const write = database.transaction(KEY_STORE, 'readwrite')
-    write.objectStore(KEY_STORE).put(generated, KEY_ID)
-    await transactionDone(write)
-    return generated
+    const writeDone = transactionDone(write)
+    const store = write.objectStore(KEY_STORE)
+    let selectedKey: CryptoKey | undefined
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const lookup = store.get(KEY_ID)
+        lookup.onsuccess = () => {
+          const stored = lookup.result as CryptoKey | undefined
+          if (stored) {
+            selectedKey = stored
+            resolve()
+            return
+          }
+          const insert = store.add(generated, KEY_ID)
+          insert.onsuccess = () => {
+            selectedKey = generated
+            resolve()
+          }
+          insert.onerror = () => reject(insert.error ?? new Error('Unable to store the browser vault key.'))
+        }
+        lookup.onerror = () => reject(lookup.error ?? new Error('Unable to read the browser vault key.'))
+      })
+      await writeDone
+    } catch (error) {
+      try { await writeDone } catch { /* transaction already failed */ }
+      throw error
+    }
+
+    if (!selectedKey) throw new Error('The browser vault key could not be initialized.')
+    return selectedKey
   })()
   try {
     return await deviceKeyPromise

@@ -34,7 +34,7 @@ export function NotificationsPage() {
       <div className="p-10 text-center space-y-3">
         <Bell className="w-8 h-8 mx-auto text-[var(--postilla-accent)]" />
         <h1 className="text-lg font-bold">{t(language, 'notificationsTitle')}</h1>
-        <p className="text-sm text-[var(--postilla-secondary)]">Sign in to see replies, likes, reposts, and zaps.</p>
+        <p className="text-sm text-[var(--postilla-secondary)]">{t(language, 'activitySignIn')}</p>
         <button
           onClick={openAuthModal}
           className="px-4 py-2 rounded-xl bg-[var(--postilla-accent)] hover:bg-[var(--postilla-accent-hover)] text-sm font-semibold cursor-pointer"

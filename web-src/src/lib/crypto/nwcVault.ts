@@ -83,3 +83,28 @@ export async function decryptNwcUri(serialized: string, passphrase: string): Pro
     throw new Error('Unable to unlock the saved NWC connection. Check the passphrase.')
   }
 }
+
+
+// Device-persistent storage used by Postilla Web. The non-extractable key is held by
+// IndexedDB so the active NWC URI can be restored after a page refresh without asking
+// the user to paste it again. The URI is never written to localStorage.
+import { loadDeviceSecret, saveDeviceSecret, removeDeviceSecret } from './deviceVault'
+
+export const DEVICE_NWC_MARKER = 'postilla-device-vault:v1'
+const DEVICE_NWC_KEY = 'lightning-nwc-uri'
+
+export async function rememberNwcUri(uri: string): Promise<void> {
+  const clean = uri.trim()
+  if (!clean.startsWith('nostr+walletconnect://')) {
+    throw new Error('Enter a valid NWC connection URI.')
+  }
+  await saveDeviceSecret(DEVICE_NWC_KEY, clean)
+}
+
+export async function restoreRememberedNwcUri(): Promise<string | null> {
+  return loadDeviceSecret(DEVICE_NWC_KEY)
+}
+
+export async function forgetRememberedNwcUri(): Promise<void> {
+  await removeDeviceSecret(DEVICE_NWC_KEY)
+}

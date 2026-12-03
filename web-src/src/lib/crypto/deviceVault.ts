@@ -19,6 +19,7 @@ interface EncryptedRecord {
 }
 
 let databasePromise: Promise<IDBDatabase> | null = null
+let deviceKeyPromise: Promise<CryptoKey> | null = null
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
@@ -62,21 +63,30 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 }
 
 async function getDeviceKey(database: IDBDatabase): Promise<CryptoKey> {
-  const read = database.transaction(KEY_STORE, 'readonly')
-  const readDone = transactionDone(read)
-  const existing = await requestResult(read.objectStore(KEY_STORE).get(KEY_ID)) as CryptoKey | undefined
-  await readDone
-  if (existing) return existing
+  if (deviceKeyPromise) return deviceKeyPromise
+  deviceKeyPromise = (async () => {
+    const read = database.transaction(KEY_STORE, 'readonly')
+    const readDone = transactionDone(read)
+    const existing = await requestResult(read.objectStore(KEY_STORE).get(KEY_ID)) as CryptoKey | undefined
+    await readDone
+    if (existing) return existing
 
-  const generated = await crypto.subtle.generateKey(
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  )
-  const write = database.transaction(KEY_STORE, 'readwrite')
-  write.objectStore(KEY_STORE).put(generated, KEY_ID)
-  await transactionDone(write)
-  return generated
+    const generated = await crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    )
+    const write = database.transaction(KEY_STORE, 'readwrite')
+    write.objectStore(KEY_STORE).put(generated, KEY_ID)
+    await transactionDone(write)
+    return generated
+  })()
+  try {
+    return await deviceKeyPromise
+  } catch (error) {
+    deviceKeyPromise = null
+    throw error
+  }
 }
 
 function encodeBase64(bytes: Uint8Array): string {

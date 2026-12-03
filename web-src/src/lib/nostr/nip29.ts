@@ -181,12 +181,17 @@ export function buildChatMessageTemplate(
   relayUrl: string,
   content: string,
   replyTo?: Pick<Event, 'id' | 'pubkey'>,
+  previousEventIds: string[] = [],
 ): EventTemplate {
   const tags: string[][] = [['h', groupId, relayUrl]]
   if (replyTo) {
     tags.push(['q', replyTo.id, relayUrl, replyTo.pubkey])
     tags.push(['p', replyTo.pubkey])
   }
+  const previous = [...new Set(previousEventIds
+    .filter((id) => /^[0-9a-f]{64}$/i.test(id))
+    .map((id) => id.slice(0, 8).toLowerCase()))]
+  if (previous.length > 0) tags.push(['previous', ...previous])
   const mentionPattern = /nostr:(npub1[a-z0-9]+|nprofile1[a-z0-9]+)/gi
   for (const match of content.matchAll(mentionPattern)) {
     try {

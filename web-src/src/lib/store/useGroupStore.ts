@@ -571,20 +571,29 @@ export const useGroupStore = create<GroupState>((set, get) => ({
     if (!relay) throw new Error('Invalid group relay URL.')
     const signer = useAuthStore.getState().signer
     if (!signer?.canSign) throw new Error('Sign in with a signer to send a group message.')
-    const replyEvent = replyTo ? { id: replyTo.id, pubkey: replyTo.senderPubkey } : undefined
-    const event = await signer.signEvent(buildChatMessageTemplate(groupId, relay, clean, replyEvent))
-    const results = await nostrPool.publish([relay], event)
-    if (!hasPublishOk(results)) throw new Error(results.find((result) => result.reason)?.reason || 'The group relay did not confirm the message.')
     const roomKeyValue = groupKey(relay, groupId)
     const current = get().rooms[roomKeyValue]
-    if (current && !current.messages.some((item) => item.id === event.id)) {
+    const senderPubkey = useAuthStore.getState().pubkey?.toLowerCase()
+    const previousEventIds = (current?.messages ?? [])
+      .slice(-50)
+      .filter((message) => message.senderPubkey.toLowerCase() !== senderPubkey)
+      .slice(-3)
+      .map((message) => message.id)
+    const replyEvent = replyTo ? { id: replyTo.id, pubkey: replyTo.senderPubkey } : undefined
+    const event = await signer.signEvent(
+      buildChatMessageTemplate(groupId, relay, clean, replyEvent, previousEventIds),
+    )
+    const results = await nostrPool.publish([relay], event)
+    if (!hasPublishOk(results)) throw new Error(results.find((result) => result.reason)?.reason || 'The group relay did not confirm the message.')
+    const latestRoom = get().rooms[roomKeyValue]
+    if (latestRoom && !latestRoom.messages.some((item) => item.id === event.id)) {
       const message = asMessage(event)
       const rooms = {
         ...get().rooms,
         [roomKeyValue]: {
-          ...current,
-          messages: [...current.messages, message].slice(-MAX_MESSAGES_PER_GROUP),
-          lastMessageAt: Math.max(current.lastMessageAt, message.createdAt),
+          ...latestRoom,
+          messages: [...latestRoom.messages, message].slice(-MAX_MESSAGES_PER_GROUP),
+          lastMessageAt: Math.max(latestRoom.lastMessageAt, message.createdAt),
         },
       }
       set({ rooms })

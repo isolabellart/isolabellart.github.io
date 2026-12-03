@@ -150,12 +150,14 @@ describe('NIP-29 group protocol helpers', () => {
       'wss://groups.example.com',
       'Hello nostr:' + npubEncode('f'.repeat(64)),
       target,
+      ['a'.repeat(64), 'b'.repeat(64), 'c'.repeat(64)],
     )
     expect(template.kind).toBe(NIP29.CHAT_MESSAGE)
     expect(template.tags).toContainEqual(['h', 'atelier', 'wss://groups.example.com'])
     expect(template.tags).toContainEqual(['q', target.id, 'wss://groups.example.com', target.pubkey])
     expect(template.tags).toContainEqual(['p', target.pubkey])
     expect(template.tags).toContainEqual(['p', 'f'.repeat(64)])
+    expect(template.tags).toContainEqual(['previous', 'aaaaaaaa', 'bbbbbbbb', 'cccccccc'])
   })
 
   it('builds group join, metadata and moderator action templates', () => {

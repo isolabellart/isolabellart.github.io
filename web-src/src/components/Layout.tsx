@@ -17,6 +17,7 @@ import {
   Radio,
   ShoppingBag,
   Video,
+  Users,
 } from 'lucide-react'
 import {
   ANDROID_APP_URL,
@@ -31,6 +32,7 @@ import { AuthModal } from './AuthModal'
 import { ThemeToggle } from './ThemeToggle'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { t } from '../lib/i18n'
+import { useGroupStore } from '../lib/store/useGroupStore'
 
 export function Layout({ children }: { children: ReactNode }) {
   const pubkey = useAuthStore((s) => s.pubkey)
@@ -38,6 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation()
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const dms = useNostrStore((s) => s.dms)
+  const groupRooms = useGroupStore((s) => s.rooms)
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>([])
   const [readDmIds, setReadDmIds] = useState<string[]>([])
   const notificationReadKey = pubkey ? `postilla_web_read_notifications_v1_${pubkey}` : ''
@@ -83,6 +86,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const unreadNotifications = notificationIds.filter((id) => !readNotificationIds.includes(id)).length
   const unreadDms = dms.filter((message) => message.senderPubkey !== pubkey?.toLowerCase() && !readDmIds.includes(message.id)).length
+  const unreadGroups = Object.values(groupRooms).reduce((total, room) => total + room.unreadCount, 0)
   const method = useAuthStore((s) => s.method)
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const logout = useAuthStore((s) => s.logout)
@@ -100,6 +104,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { to: '/search', label: t(language, 'search'), icon: Search, badge: 0 },
     { to: '/notifications', label: t(language, 'notifications'), icon: Bell, badge: unreadNotifications },
     { to: '/messages', label: t(language, 'messages'), icon: Mail, badge: unreadDms },
+    { to: '/groups', label: t(language, 'groups'), icon: Users, badge: unreadGroups },
     { to: '/bookmarks', label: t(language, 'bookmarks'), icon: Bookmark, badge: 0 },
     ...(pubkey ? [{ to: `/p/${pubkey}`, label: t(language, 'profile'), icon: User, badge: 0 }] : []),
     { to: '/settings', label: t(language, 'settings'), icon: Settings, badge: 0 },
@@ -320,6 +325,7 @@ export function Layout({ children }: { children: ReactNode }) {
           { to: '/search', icon: Search, label: t(language, 'search'), badge: 0 },
           { to: '/notifications', icon: Bell, label: t(language, 'notifications'), badge: unreadNotifications },
           { to: '/messages', icon: Mail, label: t(language, 'messages'), badge: unreadDms },
+          { to: '/groups', icon: Users, label: t(language, 'groups'), badge: unreadGroups },
           { to: '/settings', icon: Settings, label: t(language, 'settings'), badge: 0 },
           { to: '/marketplace', icon: ShoppingBag, label: t(language, 'marketplace'), badge: 0 },
           { to: '/videos', icon: Video, label: t(language, 'videos'), badge: 0 },

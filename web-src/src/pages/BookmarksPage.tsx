@@ -1,11 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { Bookmark } from 'lucide-react'
+import { t } from '../lib/i18n'
 import { nostrPool } from '../lib/nostr/pool'
 import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { NoteCard } from '../components/NoteCard'
 
 export function BookmarksPage() {
+  const language = useSettingsStore((s) => s.language)
   const bookmarks = useNostrStore((s) => s.bookmarks)
   const events = useNostrStore((s) => s.events)
   const ingestEvent = useNostrStore((s) => s.ingestEvent)
@@ -29,12 +31,12 @@ export function BookmarksPage() {
     <div>
       <div className="sticky top-[52px] md:top-0 z-20 bg-[var(--postilla-bg)]/90 backdrop-blur-md border-b border-[var(--postilla-border)] px-4 py-3.5 flex items-center gap-2">
         <Bookmark className="w-4 h-4 text-[var(--postilla-accent)]" />
-        <h1 className="font-bold text-base">Bookmarks ({bookmarks.length})</h1>
+        <h1 className="font-bold text-base">{t(language, 'bookmarks')} ({bookmarks.length})</h1>
       </div>
 
       {bookmarks.length === 0 ? (
         <div className="p-12 text-center text-sm text-[var(--postilla-secondary)]">
-          Tap the bookmark icon on any note to save it here.
+          {t(language, 'bookmarksHint')}
         </div>
       ) : (
         bookmarks.map((id) => {

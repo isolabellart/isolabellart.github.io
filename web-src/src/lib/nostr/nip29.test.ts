@@ -100,8 +100,16 @@ describe('NIP-29 group protocol helpers', () => {
   })
 
   it('resolves membership from the latest kind-9000/9001 event, not kind-39002', () => {
-    const memberAdded = event(NIP29.PUT_USER, [['h', 'atelier'], ['p', pubkey]])
-    const memberRemoved = event(NIP29.REMOVE_USER, [['h', 'atelier'], ['p', pubkey]])
+    const memberAdded = {
+      ...event(NIP29.PUT_USER, [['h', 'atelier'], ['p', pubkey]]),
+      id: '1'.repeat(64),
+      created_at: 1_700_000_001,
+    }
+    const memberRemoved = {
+      ...event(NIP29.REMOVE_USER, [['h', 'atelier'], ['p', pubkey]]),
+      id: '2'.repeat(64),
+      created_at: 1_700_000_002,
+    }
     const otherGroup = event(NIP29.REMOVE_USER, [['h', 'elsewhere'], ['p', pubkey]])
     const otherUser = event(NIP29.PUT_USER, [['h', 'atelier'], ['p', 'd'.repeat(64)]])
 

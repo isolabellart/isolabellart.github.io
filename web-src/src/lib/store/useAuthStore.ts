@@ -12,7 +12,8 @@ import {
 import { createNewMnemonic, derivePrivkeyFromMnemonic, isLikelyMnemonic } from '../crypto/nip06'
 import { decryptNcryptsec, encryptNcryptsec, isNcryptsec } from '../crypto/nip49'
 import { isValidHex64 } from '../sanitize'
-import { saveDeviceSecret, loadDeviceSecret, removeDeviceSecret } from '../crypto/deviceVault'\nimport { useSettingsStore } from './useSettingsStore'
+import { saveDeviceSecret, loadDeviceSecret, removeDeviceSecret } from '../crypto/deviceVault'
+import { useSettingsStore } from './useSettingsStore'
 import { useNostrStore } from './useNostrStore'
 
 const SESSION_META_KEY = 'firewisp_auth_meta_v1'

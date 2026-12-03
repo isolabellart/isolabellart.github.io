@@ -18,6 +18,7 @@ import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore, POSTILLA_LANGUAGES, type PostillaLanguage } from '../lib/store/useSettingsStore'
 import { parseNwcUri } from '../lib/nostr/nip57'
 import { RelayPreferencesSection } from '../components/RelayPreferencesSection'
+import { t } from '../lib/i18n'
 import { decryptNwcUri, rememberNwcUri, forgetRememberedNwcUri, DEVICE_NWC_MARKER } from '../lib/crypto/nwcVault'
 
 export function SettingsPage() {
@@ -77,16 +78,16 @@ export function SettingsPage() {
   return (
     <div className="divide-y divide-[var(--postilla-border)]">
       <div className="px-4 py-3.5">
-        <h1 className="font-bold text-lg">Settings</h1>
+        <h1 className="font-bold text-lg">{t(settings.language, 'settings')}</h1>
         <p className="text-xs text-[var(--postilla-secondary)]">
-          All preferences stay strictly in your browser. Zero telemetry.
+          {t(settings.language, 'settingsDescription')}
         </p>
       </div>
 
       <section className="p-4 space-y-2">
         <h2 className="font-semibold text-sm flex items-center gap-2">
           <Languages className="w-4 h-4 text-[var(--postilla-accent)]" />
-          Interface language
+          {t(settings.language, 'interfaceLanguage')}
         </h2>
         <select
           value={settings.language}
@@ -295,7 +296,7 @@ export function SettingsPage() {
       <section className="p-4 space-y-3">
         <h2 className="font-semibold text-sm flex items-center gap-2">
           <Wallet className="w-4 h-4 text-[var(--postilla-accent)]" />
-          Lightning Wallet (NWC — NIP-47)
+          {t(settings.language, 'lightningWallet')}
         </h2>
         <p className="text-xs text-[var(--postilla-secondary)]">
           Connect your existing Lightning wallet with its NWC connection URI. When remembered, the URI is encrypted locally with a non-extractable browser key and restored after every refresh. It is not uploaded to Postilla or to a relay.
@@ -317,13 +318,13 @@ export function SettingsPage() {
             }}
             className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs"
           >
-            Use for this session
+            {t(settings.language, 'useForSession')}
           </button>
           <button
             onClick={() => void savePersistentNwc()}
             className="rounded-lg bg-[var(--postilla-accent)] px-3 py-2 text-xs font-semibold text-[#1B1916]"
           >
-            Remember on this device
+            {t(settings.language, 'rememberOnDevice')}
           </button>
           {isDeviceNwcSaved && (
             <button
@@ -336,14 +337,14 @@ export function SettingsPage() {
               }}
               className="rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-300"
             >
-              Forget saved wallet
+              {t(settings.language, 'forgetWallet')}
             </button>
           )}
           <button
             onClick={() => { settings.setNwcUri(''); setNwcStatus('Active NWC connection cleared from memory.') }}
             className="rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-xs"
           >
-            Disconnect for this session
+            {t(settings.language, 'disconnectSession')}
           </button>
         </div>
         {isLegacyNwcSaved && (

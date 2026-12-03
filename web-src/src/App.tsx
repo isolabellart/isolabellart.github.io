@@ -19,6 +19,7 @@ import { useGroupStore } from './lib/store/useGroupStore'
 import { useSettingsStore } from './lib/store/useSettingsStore'
 import { parseNwcUri } from './lib/nostr/nip57'
 import { DEVICE_NWC_MARKER, restoreRememberedNwcUri } from './lib/crypto/nwcVault'
+import { setNostrAuthSignerProvider } from './lib/nostr/pool'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false }
@@ -72,6 +73,7 @@ export function App() {
   const resetGroups = useGroupStore((s) => s.reset)
 
   useEffect(() => {
+    setNostrAuthSignerProvider(() => useAuthStore.getState().signer)
     void restoreSession()
     return initPoolListener()
   }, [restoreSession, initPoolListener])

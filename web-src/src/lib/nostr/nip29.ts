@@ -31,6 +31,8 @@ export interface GroupMetadata {
   isClosed: boolean
   isRestricted: boolean
   isHidden: boolean
+  /** Metadata tags unknown to this UI, preserved during complete kind:9002 edits. */
+  extraTags?: string[][]
 }
 
 export interface GroupAdmin {
@@ -87,6 +89,11 @@ export function parseGroupMetadata(event: Event): GroupMetadata | null {
     isClosed: has('closed'),
     isRestricted: has('restricted'),
     isHidden: has('hidden'),
+    ...(() => {
+      const knownTags = new Set(['d', 'name', 'picture', 'about', 'private', 'closed', 'restricted', 'hidden'])
+      const extraTags = event.tags.filter((tag) => tag[0] && !knownTags.has(tag[0])).map((tag) => [...tag])
+      return extraTags.length > 0 ? { extraTags } : {}
+    })(),
   }
 }
 
@@ -239,6 +246,10 @@ export function buildMetadataTemplate(
   if (metadata.isClosed) tags.push(['closed'])
   if (metadata.isRestricted) tags.push(['restricted'])
   if (metadata.isHidden) tags.push(['hidden'])
+  const reservedTags = new Set(['h', 'd', 'name', 'picture', 'about', 'private', 'closed', 'restricted', 'hidden'])
+  for (const extraTag of metadata.extraTags ?? []) {
+    if (extraTag.length > 0 && !reservedTags.has(extraTag[0])) tags.push([...extraTag])
+  }
   return buildGroupTemplate(NIP29.EDIT_METADATA, groupId, tags)
 }
 

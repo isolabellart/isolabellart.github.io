@@ -185,6 +185,42 @@ describe('NIP-29 group protocol helpers', () => {
     expect(buildInviteTemplate('atelier', 'secret').tags).toContainEqual(['code', 'secret'])
   })
 
+  it('preserves metadata fields not directly edited by the UI', () => {
+    const parsed = parseGroupMetadata(event(NIP29.GROUP_METADATA, [
+      ['d', 'atelier'],
+      ['name', 'Atelier'],
+      ['about', 'Old description'],
+      ['private'],
+      ['banner', 'https://media.example/banner.png'],
+      ['supported_kinds', '9', '11'],
+      ['parent', 'communities'],
+      ['child', 'painting'],
+      ['child', 'sculpture'],
+    ]))
+    expect(parsed?.extraTags).toEqual([
+      ['banner', 'https://media.example/banner.png'],
+      ['supported_kinds', '9', '11'],
+      ['parent', 'communities'],
+      ['child', 'painting'],
+      ['child', 'sculpture'],
+    ])
+    expect(buildMetadataTemplate('atelier', {
+      ...parsed!,
+      name: 'Updated Atelier',
+      about: 'Updated description',
+    }).tags).toEqual([
+      ['h', 'atelier'],
+      ['name', 'Updated Atelier'],
+      ['about', 'Updated description'],
+      ['private'],
+      ['banner', 'https://media.example/banner.png'],
+      ['supported_kinds', '9', '11'],
+      ['parent', 'communities'],
+      ['child', 'painting'],
+      ['child', 'sculpture'],
+    ])
+  })
+
   it('represents disabled NIP-29 metadata flags by omitting their tags', () => {
     expect(buildMetadataTemplate('atelier', {
       isPrivate: false,

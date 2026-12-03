@@ -630,15 +630,19 @@ export const useGroupStore = create<GroupState>((set, get) => ({
   updateMetadata: async (relayUrl, groupId, metadata) => {
     const relay = sanitizeRelayUrl(relayUrl)
     if (!relay) throw new Error('Invalid group relay URL.')
-    await signAndPublish(relay, buildMetadataTemplate(groupId, metadata))
     const key = groupKey(relay, groupId)
     const current = get().rooms[key]
-    if (current?.metadata) {
-      const updated = { ...current, metadata: { ...current.metadata, ...metadata } }
-      const rooms = { ...get().rooms, [key]: updated }
-      set({ rooms })
-      persistRooms(rooms)
+    if (!current?.metadata) {
+      throw new Error('Current group metadata has not loaded yet. Wait for the relay state before editing this group.')
     }
+    // NIP-29 kind:9002 carries the complete group metadata. Merge locally so
+    // changing a visible field cannot silently clear flags or unknown metadata tags.
+    const completeMetadata: GroupMetadata = { ...current.metadata, ...metadata }
+    await signAndPublish(relay, buildMetadataTemplate(groupId, completeMetadata))
+    const updated = { ...current, metadata: completeMetadata }
+    const rooms = { ...get().rooms, [key]: updated }
+    set({ rooms })
+    persistRooms(rooms)
   },
 
   inviteMember: async (relayUrl, groupId, pubkey, roles = []) => {

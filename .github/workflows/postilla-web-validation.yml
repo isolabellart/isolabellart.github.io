@@ -49,3 +49,11 @@ jobs:
           test -s dist/index.html
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
+
+      - name: Upload preview build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: postilla-web-preview
+          path: web-src/dist/
+          if-no-files-found: error
+          retention-days: 14

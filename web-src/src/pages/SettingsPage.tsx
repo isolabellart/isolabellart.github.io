@@ -508,6 +508,19 @@ export function SettingsPage() {
         </label>
 
         <label className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] cursor-pointer">
+          <div className="pr-3">
+            <div className="font-medium text-white">{t(settings.language, 'storyViewReceipts')}</div>
+            <div className="text-[var(--postilla-secondary)]">{t(settings.language, 'storyViewReceiptsDescription')}</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.storyViewReceiptsEnabled}
+            onChange={(e) => settings.setStoryViewReceiptsEnabled(e.target.checked)}
+            className="accent-[var(--postilla-accent)]"
+          />
+        </label>
+
+        <label className="flex items-center justify-between text-xs p-3 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] cursor-pointer">
           <div>
             <div className="font-medium text-white">Auto-load external images in DMs</div>
             <div className="text-[var(--postilla-secondary)]">

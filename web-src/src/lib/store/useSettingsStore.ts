@@ -39,6 +39,7 @@ export interface SettingsState {
   spamFilterEnabled: boolean
   hideRepliesInExplore: boolean
   requirePowInExplore: boolean
+  storyViewReceiptsEnabled: boolean
   nwcUri: string
 
   addRelay: (url: string) => boolean
@@ -75,6 +76,7 @@ export interface SettingsState {
   setSpamFilterEnabled: (enabled: boolean) => void
   setHideRepliesInExplore: (enabled: boolean) => void
   setRequirePowInExplore: (enabled: boolean) => void
+  setStoryViewReceiptsEnabled: (enabled: boolean) => void
   setNwcUri: (uri: string) => void
 
   getReadRelays: () => string[]
@@ -100,6 +102,7 @@ interface PersistedSettings {
   spamFilterEnabled: boolean
   hideRepliesInExplore: boolean
   requirePowInExplore: boolean
+  storyViewReceiptsEnabled: boolean
   // SECURITY: nwcUri is intentionally NEVER persisted to localStorage (session-only in memory).
 }
 
@@ -123,6 +126,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
     spamFilterEnabled: true,
     hideRepliesInExplore: true,
     requirePowInExplore: false,
+    storyViewReceiptsEnabled: false,
     nwcUri: '',
   }
   if (typeof localStorage === 'undefined') return defaults
@@ -158,6 +162,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
       language: POSTILLA_LANGUAGES.includes(parsed.language as PostillaLanguage) ? parsed.language as PostillaLanguage : defaults.language,
       textSize: parsed.textSize === 'small' || parsed.textSize === 'normal' || parsed.textSize === 'large' ? parsed.textSize : defaults.textSize,
       encryptedNwc: typeof parsed.encryptedNwc === 'string' ? parsed.encryptedNwc : null,
+      storyViewReceiptsEnabled: parsed.storyViewReceiptsEnabled === true,
       nwcUri: '',
     }
     if (hadLegacyNwc) {
@@ -191,6 +196,7 @@ function persist(state: SettingsState) {
     spamFilterEnabled: state.spamFilterEnabled,
     hideRepliesInExplore: state.hideRepliesInExplore,
     requirePowInExplore: state.requirePowInExplore,
+    storyViewReceiptsEnabled: state.storyViewReceiptsEnabled,
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(snap))
@@ -344,6 +350,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setRequirePowInExplore: (requirePowInExplore) => {
     set({ requirePowInExplore })
+    persist(get())
+  },
+  setStoryViewReceiptsEnabled: (storyViewReceiptsEnabled) => {
+    set({ storyViewReceiptsEnabled })
     persist(get())
   },
   setNwcUri: (nwcUri) => {

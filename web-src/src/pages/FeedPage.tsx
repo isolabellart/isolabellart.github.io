@@ -18,6 +18,8 @@ import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { t } from '../lib/i18n'
 import { Composer } from '../components/Composer'
 import { NoteCard } from '../components/NoteCard'
+import { StoriesRail } from '../components/StoriesRail'
+import { useStoryStore } from '../lib/store/useStoryStore'
 
 function FeedSkeleton() {
   return (
@@ -42,6 +44,11 @@ function FeedSkeleton() {
 export function FeedPage() {
   const pubkey = useAuthStore((s) => s.pubkey)
   const language = useSettingsStore((s) => s.language)
+  const relayEntries = useSettingsStore((s) => s.relays)
+  const dmRelays = useSettingsStore((s) => s.dmRelays)
+  const subscribeStories = useStoryStore((s) => s.subscribeStories)
+  const fetchProfiles = useNostrStore((s) => s.fetchProfiles)
+  const storyReadRelays = useMemo(() => relayEntries.filter((relay) => relay.read).map((relay) => relay.url), [relayEntries])
   const tab = useNostrStore((s) => s.activeFeedTab)
   const setTab = useNostrStore((s) => s.setActiveFeedTab)
   const showRepliesInFollows = useNostrStore((s) => s.showRepliesInFollows)
@@ -78,6 +85,18 @@ export function FeedPage() {
     setNoMoreOlder(false)
     return subscribeFeed(tab)
   }, [tab, pubkey, follows.length, userReadRelays.length, extendedAuthors.length, refreshTick, subscribeFeed])
+
+  useEffect(() => {
+    if (!pubkey) return
+    const stopStories = subscribeStories({
+      currentUserPubkey: pubkey,
+      followedPubkeys: follows,
+      readRelays: storyReadRelays,
+      dmRelays,
+    })
+    void fetchProfiles([...new Set([pubkey, ...follows])])
+    return stopStories
+  }, [pubkey, follows, storyReadRelays, dmRelays, subscribeStories, fetchProfiles])
 
   const handleRefresh = () => {
     setNoMoreOlder(false)
@@ -226,6 +245,8 @@ export function FeedPage() {
           </button>
         ))}
       </div>
+
+      <StoriesRail />
 
       {tab === 'trending' && (
         <div className="flex gap-2 overflow-x-auto border-b border-[var(--postilla-border)] px-3 py-2">

@@ -1027,8 +1027,9 @@ export const useNostrStore = create<NostrState>((set, get) => ({
           if (seenDmWraps.has(wrap.id)) return
           void unwrapGiftWrap(wrap, signer)
             .then((dm) => {
-              // Ignore results from a signer session that ended while decrypting.
-              if (!dm || sessionGeneration !== dmSessionGeneration) return
+              // Story view receipts share the encrypted NIP-17 transport, but
+              // they belong to the Stories store and must never appear as chat messages.
+              if (!dm || dm.kind !== 14 || sessionGeneration !== dmSessionGeneration) return
               seenDmWraps.add(wrap.id)
               void get().fetchProfiles([dm.peerPubkey])
               set((s) => {

@@ -20,6 +20,8 @@ export interface DecryptedDm {
   senderPubkey: string
   recipientPubkey: string
   peerPubkey: string
+  kind: number
+  tags: string[][]
   content: string
   createdAt: number
   sealVerified: true
@@ -65,7 +67,7 @@ export async function unwrapGiftWrap(
     return null
   }
 
-  if (rumor.kind !== KIND_DM_RUMOR) return null
+  if (rumor.kind !== KIND_DM_RUMOR && rumor.kind !== 1417) return null
 
   // CRITICAL: Bind rumor author strictly to the authenticated seal signer.
   if (
@@ -89,6 +91,20 @@ export async function unwrapGiftWrap(
     .map((tag) => tag[1].toLowerCase())
   if (rumorRecipients.length === 0) return null
 
+  if (rumor.kind === 1417) {
+    const pTags = (rumor.tags ?? []).filter((tag) => tag[0] === 'p')
+    const eTags = (rumor.tags ?? []).filter((tag) => tag[0] === 'e')
+    if (
+      rumor.content !== '' ||
+      pTags.length !== 1 ||
+      eTags.length === 0 ||
+      eTags.length > 30 ||
+      (rumor.tags ?? []).some((tag) => tag[0] !== 'p' && tag[0] !== 'e') ||
+      eTags.some((tag) => !/^[0-9a-f]{64}$/i.test(tag[1] ?? '')) ||
+      new Set(eTags.map((tag) => tag[1].toLowerCase())).size !== eTags.length
+    ) return null
+  }
+
   const sender = seal.pubkey.toLowerCase()
   // Incoming rumors must explicitly address this account. A sender's self-copy
   // is wrapped to the sender, while its rumor still addresses the remote peer.
@@ -105,6 +121,8 @@ export async function unwrapGiftWrap(
     senderPubkey: sender,
     recipientPubkey,
     peerPubkey,
+    kind: rumor.kind,
+    tags: (rumor.tags ?? []).map((tag) => [...tag]),
     content: rumor.content || '',
     createdAt: rumor.created_at,
     sealVerified: true,
@@ -112,29 +130,29 @@ export async function unwrapGiftWrap(
 }
 
 /**
- * Wraps a NIP-17 DM rumor into two kind-1059 gift wraps:
- * one addressed to the recipient, and a self-copy addressed to the sender so sent DMs sync across devices.
+ * Wraps an arbitrary NIP-17 private rumor into a recipient gift wrap and a
+ * sender self-copy. The same authenticated NIP-44 seal / NIP-59 path is used
+ * for normal DMs and private Story view receipts.
  */
-export async function createGiftWrappedDm(
+export async function createGiftWrappedRumorPair(
   signer: FireWispSigner,
   recipientPubkey: string,
-  plaintext: string,
-): Promise<{ recipientWrap: Event; selfWrap: Event; dm: DecryptedDm }> {
-  const now = Math.floor(Date.now() / 1000)
+  rumorKind: number,
+  tags: string[][],
+  content: string,
+): Promise<{ recipientWrap: Event; selfWrap: Event; rumorId: string }> {
   const sender = signer.pubkey.toLowerCase()
   const recipient = recipientPubkey.toLowerCase()
-
+  if (!/^[0-9a-f]{64}$/.test(recipient)) throw new Error('Invalid NIP-17 recipient public key')
   const rumor: UnsignedEvent = {
-    kind: KIND_DM_RUMOR,
+    kind: rumorKind,
     pubkey: sender,
-    created_at: now,
-    tags: [['p', recipient]],
-    content: plaintext,
+    created_at: Math.floor(Date.now() / 1000),
+    tags: tags.map((tag) => [...tag]),
+    content,
   }
   const rumorId = getEventHash(rumor)
-  const rumorWithId = { ...rumor, id: rumorId }
-  const rumorStr = JSON.stringify(rumorWithId)
-
+  const rumorStr = JSON.stringify({ ...rumor, id: rumorId })
   const makeWrapFor = async (targetPubkey: string): Promise<Event> => {
     const encryptedRumor = await signer.nip44Encrypt(targetPubkey, rumorStr)
     const seal = await signer.signEvent({
@@ -143,39 +161,49 @@ export async function createGiftWrappedDm(
       tags: [],
       content: encryptedRumor,
     })
-
     const ephemeralSk = generateSecretKey()
     try {
       const convKey = nip44.v2.utils.getConversationKey(ephemeralSk, targetPubkey)
       const encryptedSeal = nip44.v2.encrypt(JSON.stringify(seal), convKey)
-      return finalizeEvent(
-        {
-          kind: KIND_GIFT_WRAP,
-          created_at: randomPastTimestamp(),
-          tags: [['p', targetPubkey]],
-          content: encryptedSeal,
-        },
-        ephemeralSk,
-      )
+      return finalizeEvent({
+        kind: KIND_GIFT_WRAP,
+        created_at: randomPastTimestamp(),
+        tags: [['p', targetPubkey]],
+        content: encryptedSeal,
+      }, ephemeralSk)
     } finally {
       ephemeralSk.fill(0)
     }
   }
+  return {
+    recipientWrap: await makeWrapFor(recipient),
+    selfWrap: await makeWrapFor(sender),
+    rumorId,
+  }
+}
 
-  const recipientWrap = await makeWrapFor(recipient)
-  const selfWrap = await makeWrapFor(sender)
-
+export async function createGiftWrappedDm(
+  signer: FireWispSigner,
+  recipientPubkey: string,
+  plaintext: string,
+): Promise<{ recipientWrap: Event; selfWrap: Event; dm: DecryptedDm }> {
+  const recipient = recipientPubkey.toLowerCase()
+  const { recipientWrap, selfWrap, rumorId } = await createGiftWrappedRumorPair(
+    signer, recipient, KIND_DM_RUMOR, [['p', recipient]], plaintext,
+  )
   return {
     recipientWrap,
     selfWrap,
     dm: {
       id: rumorId,
       wrapId: selfWrap.id,
-      senderPubkey: sender,
+      senderPubkey: signer.pubkey.toLowerCase(),
       recipientPubkey: recipient,
       peerPubkey: recipient,
+      kind: KIND_DM_RUMOR,
+      tags: [['p', recipient]],
       content: plaintext,
-      createdAt: now,
+      createdAt: Math.floor(Date.now() / 1000),
       sealVerified: true,
     },
   }

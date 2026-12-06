@@ -425,12 +425,148 @@ const relayPreferenceMessages = {
   }
 } satisfies Record<PostillaLanguage, Record<string, string>>;
 
-export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en
+const storyMessages: Record<PostillaLanguage, Record<string, string>> = {
+  en: {
+    stories: 'Stories', addStory: 'Add story', yourStory: 'Your story', storyLoading: 'Loading stories…',
+    storyReplyPlaceholder: 'Reply privately…', storySendReply: 'Send', storyClose: 'Close',
+    storyDelete: 'Delete story', storyViews: 'views', storyPublish: 'Share story', storyPublishing: 'Publishing…',
+    storyCaptionPlaceholder: 'Write a caption…', storyTitlePlaceholder: 'Title (optional)',
+    storyAltPlaceholder: 'Describe the image for accessibility', storyContentWarningPlaceholder: 'Content warning (optional)',
+    storyKeep: 'Keep on profile', storyAddText: 'Add text overlay', storyTextPlaceholder: 'Text on your story…',
+    storyPickMedia: 'Choose a photo or video', storyRevealSensitive: 'Reveal sensitive content',
+    storyViewReceipts: 'Send private Story view receipts',
+    storyViewReceiptsDescription: 'When enabled, Postilla sends an encrypted NIP-17 receipt to the author. Your view is never announced in a public event.',
+    storyNoMedia: 'Choose an image or video file.', storyError: 'The Story could not be published.',
+  },
+  de: {
+    stories: 'Stories', addStory: 'Story hinzufügen', yourStory: 'Deine Story', storyLoading: 'Stories werden geladen…',
+    storyReplyPlaceholder: 'Privat antworten…', storySendReply: 'Senden', storyClose: 'Schließen',
+    storyDelete: 'Story löschen', storyViews: 'Aufrufe', storyPublish: 'Story teilen', storyPublishing: 'Wird veröffentlicht…',
+    storyCaptionPlaceholder: 'Eine Beschreibung schreiben…', storyTitlePlaceholder: 'Titel (optional)',
+    storyAltPlaceholder: 'Bild für Barrierefreiheit beschreiben', storyContentWarningPlaceholder: 'Inhaltshinweis (optional)',
+    storyKeep: 'Im Profil behalten', storyAddText: 'Text hinzufügen', storyTextPlaceholder: 'Text auf deiner Story…',
+    storyPickMedia: 'Foto oder Video auswählen', storyRevealSensitive: 'Sensiblen Inhalt anzeigen',
+    storyViewReceipts: 'Private Story-Aufrufbestätigungen senden',
+    storyViewReceiptsDescription: 'Wenn aktiviert, sendet Postilla eine verschlüsselte NIP-17-Bestätigung an den Autor. Dein Aufruf wird nie öffentlich gemeldet.',
+    storyNoMedia: 'Wähle eine Bild- oder Videodatei.', storyError: 'Die Story konnte nicht veröffentlicht werden.',
+  },
+  es: {
+    stories: 'Historias', addStory: 'Añadir historia', yourStory: 'Tu historia', storyLoading: 'Cargando historias…',
+    storyReplyPlaceholder: 'Responder en privado…', storySendReply: 'Enviar', storyClose: 'Cerrar',
+    storyDelete: 'Eliminar historia', storyViews: 'vistas', storyPublish: 'Compartir historia', storyPublishing: 'Publicando…',
+    storyCaptionPlaceholder: 'Escribe un texto…', storyTitlePlaceholder: 'Título (opcional)',
+    storyAltPlaceholder: 'Describe la imagen para accesibilidad', storyContentWarningPlaceholder: 'Aviso de contenido (opcional)',
+    storyKeep: 'Conservar en el perfil', storyAddText: 'Añadir texto', storyTextPlaceholder: 'Texto para tu historia…',
+    storyPickMedia: 'Elige una foto o un vídeo', storyRevealSensitive: 'Mostrar contenido sensible',
+    storyViewReceipts: 'Enviar confirmaciones privadas de visualización',
+    storyViewReceiptsDescription: 'Al activarlo, Postilla envía al autor una confirmación cifrada con NIP-17. Tu visualización nunca se publica.',
+    storyNoMedia: 'Elige un archivo de imagen o vídeo.', storyError: 'No se pudo publicar la historia.',
+  },
+  fr: {
+    stories: 'Stories', addStory: 'Ajouter une story', yourStory: 'Votre story', storyLoading: 'Chargement des stories…',
+    storyReplyPlaceholder: 'Répondre en privé…', storySendReply: 'Envoyer', storyClose: 'Fermer',
+    storyDelete: 'Supprimer la story', storyViews: 'vues', storyPublish: 'Partager la story', storyPublishing: 'Publication…',
+    storyCaptionPlaceholder: 'Écrire une légende…', storyTitlePlaceholder: 'Titre (facultatif)',
+    storyAltPlaceholder: 'Décrire l’image pour l’accessibilité', storyContentWarningPlaceholder: 'Avertissement de contenu (facultatif)',
+    storyKeep: 'Garder sur le profil', storyAddText: 'Ajouter du texte', storyTextPlaceholder: 'Texte de votre story…',
+    storyPickMedia: 'Choisir une photo ou une vidéo', storyRevealSensitive: 'Afficher le contenu sensible',
+    storyViewReceipts: 'Envoyer des confirmations de vue privées',
+    storyViewReceiptsDescription: 'Activé, Postilla envoie à l’auteur une confirmation chiffrée NIP-17. Votre vue n’est jamais publiée.',
+    storyNoMedia: 'Choisissez un fichier image ou vidéo.', storyError: 'La story n’a pas pu être publiée.',
+  },
+  it: {
+    stories: 'Storie', addStory: 'Aggiungi storia', yourStory: 'La tua storia', storyLoading: 'Caricamento storie…',
+    storyReplyPlaceholder: 'Rispondi in privato…', storySendReply: 'Invia', storyClose: 'Chiudi',
+    storyDelete: 'Elimina storia', storyViews: 'visualizzazioni', storyPublish: 'Condividi storia', storyPublishing: 'Pubblicazione…',
+    storyCaptionPlaceholder: 'Scrivi una didascalia…', storyTitlePlaceholder: 'Titolo (facoltativo)',
+    storyAltPlaceholder: 'Descrivi l’immagine per l’accessibilità', storyContentWarningPlaceholder: 'Avviso sui contenuti (facoltativo)',
+    storyKeep: 'Mantieni sul profilo', storyAddText: 'Aggiungi testo', storyTextPlaceholder: 'Testo da sovrapporre…',
+    storyPickMedia: 'Scegli una foto o un video', storyRevealSensitive: 'Mostra il contenuto sensibile',
+    storyViewReceipts: 'Invia ricevute private di visualizzazione delle Storie',
+    storyViewReceiptsDescription: 'Quando è attivo, Postilla invia all’autore una ricevuta cifrata NIP-17. La visualizzazione non viene mai annunciata pubblicamente.',
+    storyNoMedia: 'Scegli un file immagine o video.', storyError: 'Non è stato possibile pubblicare la storia.',
+  },
+  ja: {
+    stories: 'ストーリー', addStory: 'ストーリーを追加', yourStory: 'あなたのストーリー', storyLoading: 'ストーリーを読み込み中…',
+    storyReplyPlaceholder: '非公開で返信…', storySendReply: '送信', storyClose: '閉じる',
+    storyDelete: 'ストーリーを削除', storyViews: '閲覧', storyPublish: 'ストーリーを共有', storyPublishing: '公開中…',
+    storyCaptionPlaceholder: 'キャプションを書く…', storyTitlePlaceholder: 'タイトル（任意）',
+    storyAltPlaceholder: 'アクセシビリティ用に画像を説明', storyContentWarningPlaceholder: 'コンテンツ警告（任意）',
+    storyKeep: 'プロフィールに保存', storyAddText: 'テキストを追加', storyTextPlaceholder: 'ストーリーに表示する文字…',
+    storyPickMedia: '写真または動画を選択', storyRevealSensitive: 'センシティブな内容を表示',
+    storyViewReceipts: '非公開のストーリー閲覧通知を送信',
+    storyViewReceiptsDescription: '有効にすると、NIP-17で暗号化した閲覧通知を投稿者に送信します。閲覧情報が公開イベントになることはありません。',
+    storyNoMedia: '画像または動画ファイルを選択してください。', storyError: 'ストーリーを公開できませんでした。',
+  },
+  ko: {
+    stories: '스토리', addStory: '스토리 추가', yourStory: '내 스토리', storyLoading: '스토리 불러오는 중…',
+    storyReplyPlaceholder: '비공개로 답장…', storySendReply: '보내기', storyClose: '닫기',
+    storyDelete: '스토리 삭제', storyViews: '조회', storyPublish: '스토리 공유', storyPublishing: '게시 중…',
+    storyCaptionPlaceholder: '설명을 입력하세요…', storyTitlePlaceholder: '제목(선택 사항)',
+    storyAltPlaceholder: '접근성을 위해 이미지를 설명하세요', storyContentWarningPlaceholder: '콘텐츠 경고(선택 사항)',
+    storyKeep: '프로필에 보관', storyAddText: '텍스트 추가', storyTextPlaceholder: '스토리에 표시할 텍스트…',
+    storyPickMedia: '사진 또는 동영상 선택', storyRevealSensitive: '민감한 콘텐츠 표시',
+    storyViewReceipts: '비공개 스토리 조회 확인 전송',
+    storyViewReceiptsDescription: '활성화하면 NIP-17로 암호화된 조회 확인을 작성자에게 보냅니다. 조회 정보는 공개 이벤트로 게시되지 않습니다.',
+    storyNoMedia: '이미지 또는 동영상 파일을 선택하세요.', storyError: '스토리를 게시하지 못했습니다.',
+  },
+  nl: {
+    stories: 'Verhalen', addStory: 'Verhaal toevoegen', yourStory: 'Jouw verhaal', storyLoading: 'Verhalen laden…',
+    storyReplyPlaceholder: 'Privé reageren…', storySendReply: 'Versturen', storyClose: 'Sluiten',
+    storyDelete: 'Verhaal verwijderen', storyViews: 'weergaven', storyPublish: 'Verhaal delen', storyPublishing: 'Publiceren…',
+    storyCaptionPlaceholder: 'Schrijf een bijschrift…', storyTitlePlaceholder: 'Titel (optioneel)',
+    storyAltPlaceholder: 'Beschrijf de afbeelding voor toegankelijkheid', storyContentWarningPlaceholder: 'Inhoudswaarschuwing (optioneel)',
+    storyKeep: 'Op profiel bewaren', storyAddText: 'Tekst toevoegen', storyTextPlaceholder: 'Tekst op je verhaal…',
+    storyPickMedia: 'Kies een foto of video', storyRevealSensitive: 'Gevoelige inhoud tonen',
+    storyViewReceipts: 'Privébevestigingen voor verhaalweergaven verzenden',
+    storyViewReceiptsDescription: 'Indien ingeschakeld stuurt Postilla een versleutelde NIP-17-bevestiging naar de auteur. Je weergave wordt nooit openbaar gemeld.',
+    storyNoMedia: 'Kies een afbeeldings- of videobestand.', storyError: 'Het verhaal kon niet worden gepubliceerd.',
+  },
+  pt: {
+    stories: 'Stories', addStory: 'Adicionar story', yourStory: 'Sua story', storyLoading: 'Carregando stories…',
+    storyReplyPlaceholder: 'Responder em privado…', storySendReply: 'Enviar', storyClose: 'Fechar',
+    storyDelete: 'Excluir story', storyViews: 'visualizações', storyPublish: 'Compartilhar story', storyPublishing: 'Publicando…',
+    storyCaptionPlaceholder: 'Escreva uma legenda…', storyTitlePlaceholder: 'Título (opcional)',
+    storyAltPlaceholder: 'Descreva a imagem para acessibilidade', storyContentWarningPlaceholder: 'Aviso de conteúdo (opcional)',
+    storyKeep: 'Manter no perfil', storyAddText: 'Adicionar texto', storyTextPlaceholder: 'Texto na sua story…',
+    storyPickMedia: 'Escolha uma foto ou vídeo', storyRevealSensitive: 'Mostrar conteúdo sensível',
+    storyViewReceipts: 'Enviar confirmações privadas de visualização',
+    storyViewReceiptsDescription: 'Quando ativado, Postilla envia ao autor uma confirmação criptografada com NIP-17. Sua visualização nunca é anunciada publicamente.',
+    storyNoMedia: 'Escolha um arquivo de imagem ou vídeo.', storyError: 'Não foi possível publicar a story.',
+  },
+  ru: {
+    stories: 'Истории', addStory: 'Добавить историю', yourStory: 'Ваша история', storyLoading: 'Загрузка историй…',
+    storyReplyPlaceholder: 'Ответить приватно…', storySendReply: 'Отправить', storyClose: 'Закрыть',
+    storyDelete: 'Удалить историю', storyViews: 'просмотров', storyPublish: 'Опубликовать историю', storyPublishing: 'Публикация…',
+    storyCaptionPlaceholder: 'Добавьте подпись…', storyTitlePlaceholder: 'Заголовок (необязательно)',
+    storyAltPlaceholder: 'Опишите изображение для доступности', storyContentWarningPlaceholder: 'Предупреждение о содержимом (необязательно)',
+    storyKeep: 'Сохранить в профиле', storyAddText: 'Добавить текст', storyTextPlaceholder: 'Текст для истории…',
+    storyPickMedia: 'Выберите фото или видео', storyRevealSensitive: 'Показать чувствительный контент',
+    storyViewReceipts: 'Отправлять приватные подтверждения просмотров',
+    storyViewReceiptsDescription: 'При включении Postilla отправляет автору зашифрованное подтверждение NIP-17. Просмотр никогда не публикуется открытым событием.',
+    storyNoMedia: 'Выберите файл изображения или видео.', storyError: 'Не удалось опубликовать историю.',
+  },
+  zh: {
+    stories: '动态', addStory: '添加动态', yourStory: '我的动态', storyLoading: '正在加载动态…',
+    storyReplyPlaceholder: '私下回复…', storySendReply: '发送', storyClose: '关闭',
+    storyDelete: '删除动态', storyViews: '次查看', storyPublish: '分享动态', storyPublishing: '正在发布…',
+    storyCaptionPlaceholder: '写一段说明…', storyTitlePlaceholder: '标题（可选）',
+    storyAltPlaceholder: '为无障碍功能描述图片', storyContentWarningPlaceholder: '内容警告（可选）',
+    storyKeep: '保留在个人资料中', storyAddText: '添加文字', storyTextPlaceholder: '动态上的文字…',
+    storyPickMedia: '选择照片或视频', storyRevealSensitive: '显示敏感内容',
+    storyViewReceipts: '发送私密动态查看回执',
+    storyViewReceiptsDescription: '启用后，Postilla 会通过 NIP-17 向作者发送加密回执。查看记录不会作为公开事件发布。',
+    storyNoMedia: '请选择图片或视频文件。', storyError: '无法发布动态。',
+  },
+}
+
+export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en | keyof typeof storyMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
   const englishMessages = messages.en as Record<string, string>
   const serviceMessages = relayPreferenceMessages[language] as Record<string, string>
+  const storyLocaleMessages = storyMessages[language]
   const typographyMessages = textSizeMessages[language] as Record<string, string>
-  return typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? key
+  return storyLocaleMessages[key] ?? typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? storyMessages.en[key] ?? key
 }

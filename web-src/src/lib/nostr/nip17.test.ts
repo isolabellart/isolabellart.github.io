@@ -6,7 +6,7 @@ import {
   type UnsignedEvent,
 } from 'nostr-tools/pure'
 import * as nip44 from 'nostr-tools/nip44'
-import { createGiftWrappedDm, unwrapGiftWrap } from './nip17'
+import { createGiftWrappedDm, createGiftWrappedRumorPair, unwrapGiftWrap } from './nip17'
 import { LocalKeySigner } from './signer'
 
 async function createTestWrap(
@@ -148,6 +148,54 @@ describe('NIP-17 gift-wrap verification', () => {
       sender.destroy()
       recipient.destroy()
       other.destroy()
+    }
+  })
+})
+
+
+describe('NIP-17 private Story view receipts', () => {
+  it('gift-wraps kind-1417 receipts for the author without exposing their tags', async () => {
+    const viewer = new LocalKeySigner(generateSecretKey())
+    const author = new LocalKeySigner(generateSecretKey())
+    try {
+      const storyId = 'c'.repeat(64)
+      const tags = [['e', storyId], ['p', author.pubkey]]
+      const { recipientWrap, selfWrap } = await createGiftWrappedRumorPair(
+        viewer, author.pubkey, 1417, tags, '',
+      )
+      expect(recipientWrap.kind).toBe(1059)
+      expect(recipientWrap.content).not.toContain(storyId)
+      await expect(unwrapGiftWrap(recipientWrap, author)).resolves.toMatchObject({
+        kind: 1417,
+        senderPubkey: viewer.pubkey,
+        recipientPubkey: author.pubkey,
+        content: '',
+        tags,
+      })
+      await expect(unwrapGiftWrap(selfWrap, viewer)).resolves.toMatchObject({
+        kind: 1417,
+        peerPubkey: author.pubkey,
+        tags,
+      })
+    } finally {
+      viewer.destroy()
+      author.destroy()
+    }
+  })
+
+  it('rejects malformed or non-empty kind-1417 rumors', async () => {
+    const viewer = new LocalKeySigner(generateSecretKey())
+    const author = new LocalKeySigner(generateSecretKey())
+    try {
+      const { recipientWrap } = await createGiftWrappedRumorPair(
+        viewer, author.pubkey, 1417,
+        [['e', 'c'.repeat(64)], ['p', author.pubkey], ['content', 'not allowed']],
+        'not empty',
+      )
+      await expect(unwrapGiftWrap(recipientWrap, author)).resolves.toBeNull()
+    } finally {
+      viewer.destroy()
+      author.destroy()
     }
   })
 })

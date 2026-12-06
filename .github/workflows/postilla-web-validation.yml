@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/postilla-web-foundation-20261203
+      - work/postilla-web-firewisp-stories-20261206
   pull_request:
     branches:
       - main

@@ -1,5 +1,6 @@
 import * as nip19 from 'nostr-tools/nip19'
-import { isValidHex64, sanitizePublicRelayUrl } from '../sanitize'
+import { isValidHex64, sanitizeRelayUrl } from '../sanitize'
+import { isPublicStoryHost } from './stories'
 import type { ProfileSearchHit } from './profileSearch'
 
 export interface MentionTrigger {
@@ -89,7 +90,18 @@ export function applyMentionInsertion(
 ): { text: string; cursorPosition: number; token: string } {
   const cleanPubkey = pubkey.trim().toLowerCase()
   if (!isValidHex64(cleanPubkey)) throw new Error('Invalid mention public key')
-  const relays = relayHints.map(sanitizePublicRelayUrl).filter((value): value is string => Boolean(value)).slice(0, 2)
+  const relays = relayHints
+    .map(sanitizeRelayUrl)
+    .filter((value): value is string => {
+      if (!value) return false
+      try {
+        const url = new URL(value)
+        return url.protocol === 'wss:' && isPublicStoryHost(url.hostname)
+      } catch {
+        return false
+      }
+    })
+    .slice(0, 2)
   const token = 'nostr:' + nip19.nprofileEncode({ pubkey: cleanPubkey, relays }) + ' '
   const nextText = text.slice(0, startIndex) + token + text.slice(endIndex)
   return { text: nextText, cursorPosition: startIndex + token.length, token }

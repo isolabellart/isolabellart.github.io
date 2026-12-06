@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { searchProfiles } from '../lib/nostr/profileSearch'
+import { searchProfiles, type ProfileSearchHit } from '../lib/nostr/profileSearch'
 import {
   applyMentionInsertion, detectMentionTrigger, rankMentionCandidates,
   type MentionCandidate, type MentionTrigger,
@@ -27,7 +27,7 @@ export function useMentionInput({
   const searchTargets = useMemo(() => [...new Set([...searchRelays, ...readRelays])], [searchRelays, readRelays])
 
   const [trigger, setTrigger] = useState<MentionTrigger | null>(null)
-  const [remoteHits, setRemoteHits] = useState<MentionCandidate[]>([])
+  const [remoteHits, setRemoteHits] = useState<ProfileSearchHit[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const dismissedStart = useRef<number | null>(null)
 

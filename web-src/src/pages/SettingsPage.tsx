@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Radio,
   UploadCloud,
@@ -13,6 +13,10 @@ import {
   RotateCcw,
   Copy,
   Check,
+  Database,
+  Download,
+  Upload,
+  X,
 } from 'lucide-react'
 import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
@@ -21,11 +25,21 @@ import { parseNwcUri } from '../lib/nostr/nip57'
 import { RelayPreferencesSection } from '../components/RelayPreferencesSection'
 import { t } from '../lib/i18n'
 import { decryptNwcUri, rememberNwcUri, forgetRememberedNwcUri, DEVICE_NWC_MARKER } from '../lib/crypto/nwcVault'
+import {
+  broadcastBackupEvents,
+  extractMediaUrlsFromEvents,
+  fetchUserBackupEvents,
+  parseJsonlBackup,
+  serializeEventsToJsonl,
+  type BackupProgress,
+  type ParsedBackupSummary,
+} from '../lib/nostr/backup'
 
 export function SettingsPage() {
   const settings = useSettingsStore()
   const relayStatuses = useNostrStore((s) => s.relayStatuses)
   const signer = useAuthStore((s) => s.signer)
+  const pubkey = useAuthStore((s) => s.pubkey)
   const hasVault = useAuthStore((s) => s.hasEncryptedVault)
   const exportNcryptsec = useAuthStore((s) => s.exportNcryptsec)
   const clearEncryptedVault = useAuthStore((s) => s.clearEncryptedVault)
@@ -75,6 +89,157 @@ export function SettingsPage() {
   const [exported, setExported] = useState<string | null>(null)
   const [exportErr, setExportErr] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+
+
+  const [backupBusy, setBackupBusy] = useState<'export' | 'import' | 'restore' | null>(null)
+  const [backupProgress, setBackupProgress] = useState<BackupProgress | null>(null)
+  const [backupSummary, setBackupSummary] = useState<ParsedBackupSummary | null>(null)
+  const [backupOwner, setBackupOwner] = useState<string | null>(null)
+  const [backupFileName, setBackupFileName] = useState('')
+  const [backupStatus, setBackupStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const backupFileRef = useRef<HTMLInputElement | null>(null)
+  const backupControllerRef = useRef<AbortController | null>(null)
+
+  const saveDownload = (filename: string, content: string, contentType: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type: contentType }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.style.display = 'none'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200)
+  }
+
+  const exportAccountBackup = async () => {
+    if (!pubkey) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupNoAccount') })
+      return
+    }
+    const readRelays = settings.getReadRelays()
+    if (readRelays.length === 0) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupNoReadRelays') })
+      return
+    }
+    const controller = new AbortController()
+    backupControllerRef.current = controller
+    setBackupBusy('export')
+    setBackupStatus(null)
+    setBackupProgress({ phase: 'querying', fetched: 0, published: 0, failed: 0, total: 0 })
+    try {
+      const events = await fetchUserBackupEvents(pubkey, readRelays, {
+        signal: controller.signal, maxPages: 20, pageLimit: 500, onProgress: setBackupProgress,
+      })
+      if (controller.signal.aborted) {
+        setBackupStatus({ ok: false, text: t(settings.language, 'backupCancelled') })
+        return
+      }
+      if (events.length === 0) {
+        setBackupStatus({ ok: false, text: t(settings.language, 'backupNoValidEvents') })
+        return
+      }
+      const jsonl = serializeEventsToJsonl(events)
+      if (!jsonl) {
+        setBackupStatus({ ok: false, text: t(settings.language, 'backupNoValidEvents') })
+        return
+      }
+      const summary = parseJsonlBackup(jsonl, pubkey)
+      setBackupSummary(summary)
+      setBackupOwner(pubkey.toLowerCase())
+      setBackupFileName('')
+      const date = new Date().toISOString().slice(0, 10)
+      saveDownload(`postilla-backup-${date}.jsonl`, jsonl, 'application/x-ndjson;charset=utf-8')
+      setBackupStatus({ ok: true, text: t(settings.language, 'backupExportComplete').replace('{count}', String(summary.validCount)) })
+    } catch (error) {
+      setBackupStatus({ ok: false, text: error instanceof Error ? error.message : String(error) })
+    } finally {
+      if (backupControllerRef.current === controller) backupControllerRef.current = null
+      setBackupBusy(null)
+    }
+  }
+
+  const importAccountBackup = async (file: File | null) => {
+    if (!file) return
+    if (!pubkey) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupNoAccount') })
+      return
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupFileTooLarge') })
+      return
+    }
+    setBackupBusy('import')
+    setBackupStatus(null)
+    setBackupSummary(null)
+    setBackupProgress(null)
+    setBackupFileName(file.name)
+    try {
+      const summary = parseJsonlBackup(await file.text(), pubkey)
+      setBackupSummary(summary)
+      setBackupOwner(pubkey.toLowerCase())
+      setBackupStatus(summary.validCount > 0
+        ? { ok: true, text: t(settings.language, 'backupImportReady').replace('{count}', String(summary.validCount)) }
+        : { ok: false, text: t(settings.language, 'backupNoValidEvents') })
+    } catch (error) {
+      setBackupStatus({ ok: false, text: error instanceof Error ? error.message : String(error) })
+    } finally {
+      setBackupBusy(null)
+      if (backupFileRef.current) backupFileRef.current.value = ''
+    }
+  }
+
+  const restoreAccountBackup = async () => {
+    if (!pubkey || !backupSummary || backupSummary.validCount === 0) return
+    if (backupOwner !== pubkey.toLowerCase()) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupSameAccount') })
+      return
+    }
+    const writeRelays = settings.getWriteRelays()
+    if (writeRelays.length === 0) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupNoWriteRelays') })
+      return
+    }
+    const confirmText = t(settings.language, 'backupConfirmRestore')
+      .replace('{events}', String(backupSummary.validCount))
+      .replace('{relays}', String(writeRelays.length))
+    if (!window.confirm(confirmText)) return
+
+    const controller = new AbortController()
+    backupControllerRef.current = controller
+    setBackupBusy('restore')
+    setBackupStatus(null)
+    try {
+      const result = await broadcastBackupEvents(backupSummary.events, writeRelays, {
+        expectedPubkey: pubkey, signal: controller.signal, batchSize: 5, pauseMs: 120, onProgress: setBackupProgress,
+      })
+      setBackupStatus({
+        ok: !result.cancelled && result.failed === 0,
+        text: result.cancelled ? t(settings.language, 'backupCancelled') :
+          t(settings.language, 'backupRestoreComplete')
+            .replace('{published}', String(result.published))
+            .replace('{failed}', String(result.failed)),
+      })
+    } catch (error) {
+      setBackupStatus({ ok: false, text: error instanceof Error ? error.message : String(error) })
+    } finally {
+      if (backupControllerRef.current === controller) backupControllerRef.current = null
+      setBackupBusy(null)
+    }
+  }
+
+  const cancelBackupOperation = () => backupControllerRef.current?.abort()
+
+  const downloadMediaUrlList = () => {
+    if (!backupSummary?.events.length) return
+    const urls = extractMediaUrlsFromEvents(backupSummary.events)
+    if (urls.length === 0) {
+      setBackupStatus({ ok: false, text: t(settings.language, 'backupNoMediaUrls') })
+      return
+    }
+    saveDownload('postilla-media-urls.txt', urls.join('\n') + '\n', 'text/plain;charset=utf-8')
+    setBackupStatus({ ok: true, text: t(settings.language, 'backupMediaUrlsComplete').replace('{count}', String(urls.length)) })
+  }
 
 
   return (
@@ -489,6 +654,81 @@ export function SettingsPage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Local, verified JSONL event archive */}
+      <section id="settings-backup" className="p-4 space-y-3">
+        <h2 className="font-semibold text-sm flex items-center gap-2">
+          <Database className="w-4 h-4 text-[var(--postilla-accent)]" />
+          {t(settings.language, 'backupTitle')}
+          {backupSummary && <span className="ml-auto rounded-full border border-[var(--postilla-border)] bg-[var(--postilla-surface)] px-2 py-0.5 text-[10px] text-[var(--postilla-secondary)]">{backupSummary.validCount} {t(settings.language, 'backupValidEvents').toLowerCase()}</span>}
+        </h2>
+        <p className="text-xs text-[var(--postilla-secondary)]">{t(settings.language, 'backupDescription')}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button type="button" onClick={() => void exportAccountBackup()} disabled={backupBusy !== null || !pubkey}
+            className="flex items-center justify-center gap-2 rounded-xl bg-[var(--postilla-accent)] px-3 py-2.5 text-xs font-semibold text-[#1B1916] disabled:opacity-50">
+            {backupBusy === 'export' ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#1B1916]/30 border-t-[#1B1916]" /> : <Download className="h-3.5 w-3.5" />}
+            {backupBusy === 'export' ? t(settings.language, 'backupExporting') : t(settings.language, 'backupExport')}
+          </button>
+          <button type="button" onClick={() => backupFileRef.current?.click()} disabled={backupBusy !== null || !pubkey}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[var(--postilla-border-strong)] bg-[var(--postilla-surface)] px-3 py-2.5 text-xs font-medium text-[var(--postilla-text)] disabled:opacity-50">
+            <Upload className="h-3.5 w-3.5" /> {t(settings.language, 'backupImport')}
+          </button>
+          <input ref={backupFileRef} type="file" accept=".jsonl,.ndjson,application/x-ndjson,application/json" className="hidden"
+            onChange={(event) => void importAccountBackup(event.target.files?.[0] ?? null)} />
+        </div>
+        <div className="rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] p-3 space-y-2">
+          <p className="text-[11px] leading-relaxed text-[var(--postilla-secondary)]">{t(settings.language, 'backupWarning')}</p>
+          <p className="text-[10px] text-[var(--postilla-secondary)]">{t(settings.language, 'backupFileLimit')}</p>
+          {backupFileName && <p className="truncate text-[11px] font-mono text-[var(--postilla-text)]">{backupFileName}</p>}
+        </div>
+        {backupSummary && (
+          <div className="rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] p-3 space-y-2">
+            <div className="text-xs font-semibold">{t(settings.language, 'backupPreview')}</div>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                [t(settings.language, 'backupValidEvents'), backupSummary.validCount],
+                [t(settings.language, 'backupInvalidSignatures'), backupSummary.invalidSignatureCount],
+                [t(settings.language, 'backupForeignAuthors'), backupSummary.foreignAuthorCount],
+                [t(settings.language, 'backupMalformedLines'), backupSummary.malformedLineCount],
+                [t(settings.language, 'backupDuplicates'), backupSummary.duplicateCount],
+                [t(settings.language, 'backupMediaCount'), backupSummary.mediaUrls.length],
+              ].map(([label, count]) => (
+                <div key={label} className="rounded-lg bg-[var(--postilla-bg)] px-2.5 py-2">
+                  <div className="text-[10px] text-[var(--postilla-secondary)]">{label}</div>
+                  <div className="mt-0.5 text-sm font-semibold tabular-nums">{count}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={downloadMediaUrlList} disabled={backupSummary.mediaUrls.length === 0}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--postilla-border)] px-3 py-2 text-[11px] disabled:opacity-40">
+                <Download className="h-3.5 w-3.5" /> {t(settings.language, 'backupMediaUrls')}
+              </button>
+              <button type="button" onClick={() => void restoreAccountBackup()}
+                disabled={backupBusy !== null || backupSummary.validCount === 0 || backupOwner !== pubkey?.toLowerCase()}
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--postilla-inset)] px-3 py-2 text-[11px] font-semibold text-[var(--postilla-text)] disabled:opacity-40">
+                {backupBusy === 'restore' ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--postilla-text)]/30 border-t-[var(--postilla-text)]" /> : <Upload className="h-3.5 w-3.5" />}
+                {backupBusy === 'restore' ? t(settings.language, 'backupRestoring') : t(settings.language, 'backupRestore')}
+              </button>
+            </div>
+          </div>
+        )}
+        {backupProgress && backupBusy !== null && (
+          <div className="space-y-2 rounded-xl border border-[var(--postilla-border)] bg-[var(--postilla-surface)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] text-[var(--postilla-secondary)]">{backupProgress.message || backupProgress.phase}</span>
+              <button type="button" onClick={cancelBackupOperation} className="flex shrink-0 items-center gap-1 text-[10px] text-red-300"><X className="h-3 w-3" /> {t(settings.language, 'backupCancel')}</button>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--postilla-bg)]">
+              <div className="h-full rounded-full bg-[var(--postilla-accent)] transition-all"
+                style={{ width: backupProgress.total > 0
+                  ? `${Math.min(100, (backupProgress.phase === 'publishing' ? backupProgress.published : backupProgress.fetched) / backupProgress.total * 100)}%`
+                  : '12%' }} />
+            </div>
+          </div>
+        )}
+        {backupStatus && <p role="status" className={`rounded-lg border p-2.5 text-[11px] ${backupStatus.ok ? 'border-emerald-500/25 text-emerald-300' : 'border-red-500/25 text-red-300'}`}>{backupStatus.text}</p>}
       </section>
 
       {/* Privacy & Key Backup */}

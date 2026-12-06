@@ -28,7 +28,7 @@ describe('Postilla Stories Nostr protocol', () => {
       ['imeta', `url ${media}`, 'm image/jpeg', 'x ' + 'a'.repeat(64), 'dim 1080x1920', 'alt A studio painting'],
       ['story-text', JSON.stringify({ t: 'Atelier #Genova', x: 0.25, y: 0.7, s: 1.4, r: 0.2, c: 'f08a32', f: 'serif', b: 'veil' })],
       ['q', 'b'.repeat(64), 'wss://relay.damus.io', 'c'.repeat(64)],
-      ['title', 'Evening studio'], ['expiration', String(1_700_007_200)], ['story-keep', 'true'], ['t', 'art'],
+      ['title', 'Evening studio'], ['expiration', String(storyCreatedAt + 7200)], ['story-keep', 'true'], ['t', 'art'],
     ], 'A new canvas #Painting', storyCreatedAt)
     const parsed = parseStoryEvent(event, storyCreatedAt + 10)
     expect(parsed).not.toBeNull()

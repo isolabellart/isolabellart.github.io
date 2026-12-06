@@ -16,11 +16,11 @@ const media = 'https://cdn.example.test/0123456789abcdef0123456789abcdef01234567
 
 describe('Postilla Stories Nostr protocol', () => {
   it('recognises kind 1418 and only labelled legacy kinds 20/22', () => {
-    expect(isStoryEvent({ kind: KIND_STORY, tags: [] } as unknown as unknown as Event)).toBe(true)
-    expect(isStoryEvent({ kind: KIND_LEGACY_PHOTO_STORY, tags: [['L', 'mialuna.story']] } as Event)).toBe(true)
-    expect(isStoryEvent({ kind: KIND_LEGACY_VIDEO_STORY, tags: [['l', 'mialuna:story']] } as Event)).toBe(true)
+    expect(isStoryEvent({ kind: KIND_STORY, tags: [] } as unknown as Event)).toBe(true)
+    expect(isStoryEvent({ kind: KIND_LEGACY_PHOTO_STORY, tags: [['L', 'mialuna.story']] } as unknown as Event)).toBe(true)
+    expect(isStoryEvent({ kind: KIND_LEGACY_VIDEO_STORY, tags: [['l', 'mialuna:story']] } as unknown as Event)).toBe(true)
     expect(isStoryEvent({ kind: 20, tags: [['imeta', `url ${media}`]] } as unknown as Event)).toBe(false)
-    expect(isStoryEvent({ kind: 1, tags: [] } as Event)).toBe(false)
+    expect(isStoryEvent({ kind: 1, tags: [] } as unknown as Event)).toBe(false)
   })
   it('parses imeta, overlays, hashtags, expiry, keep and linked event metadata', () => {
     const event = makeEvent(KIND_STORY, [

@@ -7,7 +7,7 @@ import {
   parseStoryViewReceipt, serializeStoryOverlay, type StoryItem,
 } from './stories'
 
-function makeEvent(kind: number, tags: string[][], content = '', createdAt = 1_700_000_000): Event {
+function makeEvent(kind: number, tags: string[][], content = '', createdAt = Math.floor(Date.now() / 1000)): Event {
   const secret = generateSecretKey()
   try { return finalizeEvent({ kind, tags, content, created_at: createdAt }, secret) }
   finally { secret.fill(0) }
@@ -16,10 +16,10 @@ const media = 'https://cdn.example.test/0123456789abcdef0123456789abcdef01234567
 
 describe('Postilla Stories Nostr protocol', () => {
   it('recognises kind 1418 and only labelled legacy kinds 20/22', () => {
-    expect(isStoryEvent({ kind: KIND_STORY, tags: [] } as Event)).toBe(true)
+    expect(isStoryEvent({ kind: KIND_STORY, tags: [] } as unknown as unknown as Event)).toBe(true)
     expect(isStoryEvent({ kind: KIND_LEGACY_PHOTO_STORY, tags: [['L', 'mialuna.story']] } as Event)).toBe(true)
     expect(isStoryEvent({ kind: KIND_LEGACY_VIDEO_STORY, tags: [['l', 'mialuna:story']] } as Event)).toBe(true)
-    expect(isStoryEvent({ kind: 20, tags: [['imeta', `url ${media}`]] } as Event)).toBe(false)
+    expect(isStoryEvent({ kind: 20, tags: [['imeta', `url ${media}`]] } as unknown as Event)).toBe(false)
     expect(isStoryEvent({ kind: 1, tags: [] } as Event)).toBe(false)
   })
   it('parses imeta, overlays, hashtags, expiry, keep and linked event metadata', () => {
@@ -28,7 +28,7 @@ describe('Postilla Stories Nostr protocol', () => {
       ['story-text', JSON.stringify({ t: 'Atelier #Genova', x: 0.25, y: 0.7, s: 1.4, r: 0.2, c: 'f08a32', f: 'serif', b: 'veil' })],
       ['q', 'b'.repeat(64), 'wss://relay.damus.io', 'c'.repeat(64)],
       ['title', 'Evening studio'], ['expiration', String(1_700_007_200)], ['story-keep', 'true'], ['t', 'art'],
-    ], 'A new canvas #Painting', 1_700_000_000)
+    ], 'A new canvas #Painting', Math.floor(Date.now() / 1000))
     const parsed = parseStoryEvent(event, 1_700_000_010)
     expect(parsed).not.toBeNull()
     expect(parsed?.media).toMatchObject({ mimeType: 'image/jpeg', dim: '1080x1920', alt: 'A studio painting' })
@@ -47,7 +47,7 @@ describe('Postilla Stories Nostr protocol', () => {
     expect(parseStoryEvent(wrongKind)).toBeNull()
   })
   it('expires Stories at 24 hours or the earlier explicit expiration', () => {
-    const createdAt = 1_700_000_000
+    const createdAt = Math.floor(Date.now() / 1000)
     expect(isStoryExpired({ createdAt }, createdAt + 86_399)).toBe(false)
     expect(isStoryExpired({ createdAt }, createdAt + 86_400)).toBe(true)
     expect(isStoryExpired({ createdAt, expiresAt: createdAt + 600 }, createdAt + 601)).toBe(true)
@@ -65,7 +65,7 @@ describe('Postilla Stories Nostr protocol', () => {
     expect(buildStoryViewReceiptTags(['bad'], 'b'.repeat(64))).toBeNull()
   })
   it('accepts only recent private kind-1417 receipts addressed to the story author', () => {
-    const now = 1_700_000_100, author = 'a'.repeat(64), viewer = 'b'.repeat(64), storyId = 'c'.repeat(64)
+    const now = Math.floor(Date.now() / 1000), author = 'a'.repeat(64), viewer = 'b'.repeat(64), storyId = 'c'.repeat(64)
     const valid = { kind: 1417, pubkey: viewer, created_at: now, content: '', tags: [['e', storyId], ['p', author]] }
     expect(parseStoryViewReceipt(valid, author, now)).toMatchObject({ viewerPubkey: viewer, authorPubkey: author, storyIds: [storyId] })
     expect(parseStoryViewReceipt({ ...valid, content: 'public disclosure' }, author, now)).toBeNull()

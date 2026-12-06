@@ -1,0 +1,78 @@
+name: Postilla Web preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: postilla-web-preview
+  cancel-in-progress: true
+
+jobs:
+  build-test-publish-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current development commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: source
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: source/web-src
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        working-directory: source/web-src
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: source/web-src
+        run: npm test
+
+      - name: Build Postilla Web preview
+        working-directory: source/web-src
+        env:
+          POSTILLA_BASE_PATH: /web-preview/
+        run: |
+          npm run build
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+
+      - name: Checkout current public site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: pages-site
+          fetch-depth: 0
+
+      - name: Replace only the preview directory
+        run: |
+          rm -rf pages-site/web-preview
+          mkdir -p pages-site/web-preview
+          cp -a source/web-src/dist/. pages-site/web-preview/
+
+      - name: Publish only web-preview to main
+        run: |
+          git -C pages-site config user.name "github-actions[bot]"
+          git -C pages-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages-site add -A -- web-preview
+          if git -C pages-site diff --cached --quiet -- web-preview; then
+            echo "Preview output is unchanged."
+            exit 0
+          fi
+          changed_files="$(git -C pages-site diff --cached --name-only)"
+          if printf '%s\\n' "$changed_files" | grep -qv '^web-preview/'; then
+            echo "Refusing to publish: staged changes include files outside web-preview/."
+            exit 1
+          fi
+          git -C pages-site commit -m "deploy(web): publish isolated Postilla preview"
+          git -C pages-site push origin HEAD:main

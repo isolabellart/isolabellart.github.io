@@ -6,6 +6,8 @@ import { useAuthStore } from '../lib/store/useAuthStore'
 import { useNostrStore } from '../lib/store/useNostrStore'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { Avatar } from './Avatar'
+import { useMentionInput } from '../hooks/useMentionInput'
+import { MentionAutocomplete } from './MentionAutocomplete'
 import { t } from '../lib/i18n'
 
 interface UploadedDraft {
@@ -43,6 +45,13 @@ export function Composer({
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const mention = useMentionInput({
+    value: text,
+    onChange: setText,
+    inputRef: textareaRef,
+    excludePubkey: pubkey ?? undefined,
+  })
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -135,13 +144,31 @@ export function Composer({
           size={compact ? 'sm' : 'md'}
         />
         <div className="flex-1 min-w-0">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={compact ? 2 : 3}
-            placeholder={placeholder ?? t(language, 'composerPlaceholder')}
-            className="w-full bg-transparent resize-none text-[15px] leading-relaxed text-[var(--postilla-text)] placeholder-[#6c6a63] focus:outline-none"
-          />
+          <div className="relative">
+            <textarea
+              ref={textareaRef}
+              value={text}
+              onChange={(event) => {
+                const next = event.target.value
+                setText(next)
+                mention.syncFromText(next, event.target.selectionStart ?? next.length)
+              }}
+              onKeyDown={(event) => { mention.handleKeyDown(event) }}
+              onKeyUp={(event) => mention.syncFromElement(event.currentTarget, text)}
+              onClick={(event) => mention.syncFromElement(event.currentTarget, text)}
+              rows={compact ? 2 : 3}
+              placeholder={placeholder ?? t(language, 'composerPlaceholder')}
+              className="w-full bg-transparent resize-none text-[15px] leading-relaxed text-[var(--postilla-text)] placeholder-[#6c6a63] focus:outline-none"
+            />
+            <MentionAutocomplete
+              isOpen={mention.isOpen}
+              query={mention.query}
+              results={mention.results}
+              activeIndex={mention.activeIndex}
+              onSelect={mention.selectCandidate}
+              onHoverIndex={mention.setActiveIndex}
+            />
+          </div>
 
           {attachments.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-2">

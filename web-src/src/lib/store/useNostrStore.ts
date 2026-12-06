@@ -7,6 +7,7 @@ import { sanitizeRelayUrl } from '../sanitize'
 import { containsMutedWord } from '../nostr/mutes'
 import { minePowAsync } from '../crypto/nip13'
 import { extractEventHashtags, extractReplyRefs } from '../nostr/content'
+import { extractMentionPubkeysFromContent } from '../nostr/mentions'
 import { createGiftWrappedDm, unwrapGiftWrap, type DecryptedDm } from '../nostr/nip17'
 import { useAuthStore } from './useAuthStore'
 import { useSettingsStore } from './useSettingsStore'
@@ -1070,6 +1071,16 @@ export const useNostrStore = create<NostrState>((set, get) => ({
         if (pt[0] === 'p' && pt[1]) pSet.add(pt[1])
       }
       for (const p of pSet) tags.push(['p', p])
+    }
+
+    // Resolve NIP-19 inline mentions into Nostr `p` tags for relay indexing.
+    const mentionedPubkeys = extractMentionPubkeysFromContent(content)
+    const existingP = new Set(tags.filter((tag) => tag[0] === 'p' && tag[1]).map((tag) => tag[1].toLowerCase()))
+    for (const pubkey of mentionedPubkeys) {
+      if (!existingP.has(pubkey)) {
+        existingP.add(pubkey)
+        tags.push(['p', pubkey])
+      }
     }
 
     // Extract #hashtags into `t` tags

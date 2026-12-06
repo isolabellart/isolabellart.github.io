@@ -618,7 +618,35 @@ const muteMessages: Record<PostillaLanguage, Record<string, string>> = {
   },
 }
 
-export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en | keyof typeof storyMessages.en | keyof typeof muteMessages.en
+const searchMessages: Record<PostillaLanguage, Record<string, string>> = {
+  en: { searchPosts: 'Posts', searchPeople: 'People', searchGo: 'Go', searchPeopleEmpty: 'No people found. Try a display name or NIP-05 address such as alice@example.com.', searchPeopleHint: 'Search Nostr profiles, names or NIP-05 addresses.', searchPostsHint: 'Search notes, hashtags and long-form posts.', searchType: 'Search type' },
+  de: { searchPosts: 'Beiträge', searchPeople: 'Personen', searchGo: 'Suchen', searchPeopleEmpty: 'Keine Personen gefunden. Versuche einen Namen oder eine NIP-05-Adresse wie alice@example.com.', searchPeopleHint: 'Suche Nostr-Profile, Namen oder NIP-05-Adressen.', searchPostsHint: 'Suche Notizen, Hashtags und lange Artikel.', searchType: 'Suchtyp' },
+  es: { searchPosts: 'Publicaciones', searchPeople: 'Personas', searchGo: 'Buscar', searchPeopleEmpty: 'No se encontraron personas. Prueba un nombre o una dirección NIP-05 como alice@example.com.', searchPeopleHint: 'Busca perfiles Nostr, nombres o direcciones NIP-05.', searchPostsHint: 'Busca notas, hashtags y artículos extensos.', searchType: 'Tipo de búsqueda' },
+  fr: { searchPosts: 'Publications', searchPeople: 'Personnes', searchGo: 'Rechercher', searchPeopleEmpty: 'Aucune personne trouvée. Essayez un nom ou une adresse NIP-05 comme alice@example.com.', searchPeopleHint: 'Recherchez des profils Nostr, des noms ou des adresses NIP-05.', searchPostsHint: 'Recherchez des notes, des hashtags et des articles longs.', searchType: 'Type de recherche' },
+  it: { searchPosts: 'Post', searchPeople: 'Persone', searchGo: 'Cerca', searchPeopleEmpty: 'Nessuna persona trovata. Prova un nome o un indirizzo NIP-05 come alice@example.com.', searchPeopleHint: 'Cerca profili Nostr, nomi o indirizzi NIP-05.', searchPostsHint: 'Cerca note, hashtag e articoli lunghi.', searchType: 'Tipo di ricerca' },
+  ja: { searchPosts: '投稿', searchPeople: 'ユーザー', searchGo: '検索', searchPeopleEmpty: 'ユーザーが見つかりません。表示名または alice@example.com のような NIP-05 アドレスを試してください。', searchPeopleHint: 'Nostrプロフィール、名前、NIP-05アドレスを検索します。', searchPostsHint: '投稿、ハッシュタグ、長文記事を検索します。', searchType: '検索タイプ' },
+  ko: { searchPosts: '게시물', searchPeople: '사람', searchGo: '검색', searchPeopleEmpty: '사람을 찾을 수 없습니다. 표시 이름이나 alice@example.com 같은 NIP-05 주소를 입력해 보세요.', searchPeopleHint: 'Nostr 프로필, 이름 또는 NIP-05 주소를 검색합니다.', searchPostsHint: '게시물, 해시태그 및 긴 글을 검색합니다.', searchType: '검색 유형' },
+  nl: { searchPosts: 'Berichten', searchPeople: 'Personen', searchGo: 'Zoeken', searchPeopleEmpty: 'Geen personen gevonden. Probeer een weergavenaam of een NIP-05-adres zoals alice@example.com.', searchPeopleHint: 'Zoek Nostr-profielen, namen of NIP-05-adressen.', searchPostsHint: 'Zoek notities, hashtags en lange artikelen.', searchType: 'Zoektype' },
+  pt: { searchPosts: 'Publicações', searchPeople: 'Pessoas', searchGo: 'Buscar', searchPeopleEmpty: 'Nenhuma pessoa encontrada. Tente um nome ou endereço NIP-05 como alice@example.com.', searchPeopleHint: 'Pesquise perfis Nostr, nomes ou endereços NIP-05.', searchPostsHint: 'Pesquise notas, hashtags e artigos longos.', searchType: 'Tipo de pesquisa' },
+  ru: { searchPosts: 'Публикации', searchPeople: 'Люди', searchGo: 'Найти', searchPeopleEmpty: 'Люди не найдены. Попробуйте имя или NIP-05-адрес, например alice@example.com.', searchPeopleHint: 'Поиск профилей Nostr, имён и NIP-05-адресов.', searchPostsHint: 'Поиск заметок, хэштегов и длинных статей.', searchType: 'Тип поиска' },
+  zh: { searchPosts: '帖子', searchPeople: '用户', searchGo: '搜索', searchPeopleEmpty: '没有找到用户。请尝试显示名称或 alice@example.com 这样的 NIP-05 地址。', searchPeopleHint: '搜索 Nostr 个人资料、名称或 NIP-05 地址。', searchPostsHint: '搜索帖子、标签和长文。', searchType: '搜索类型' },
+}
+
+const mentionMessages: Record<PostillaLanguage, Record<string, string>> = {
+  en: { mentionMatching: 'People matching', mentionFollowing: 'Following', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  de: { mentionMatching: 'Passende Personen', mentionFollowing: 'Folge ich', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  es: { mentionMatching: 'Personas que coinciden', mentionFollowing: 'Siguiendo', mentionKeyboardHint: '↑↓ · Tab / Intro' },
+  fr: { mentionMatching: 'Personnes correspondantes', mentionFollowing: 'Abonné', mentionKeyboardHint: '↑↓ · Tab / Entrée' },
+  it: { mentionMatching: 'Persone corrispondenti', mentionFollowing: 'Seguiti', mentionKeyboardHint: '↑↓ · Tab / Invio' },
+  ja: { mentionMatching: '一致するユーザー', mentionFollowing: 'フォロー中', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  ko: { mentionMatching: '일치하는 사용자', mentionFollowing: '팔로우 중', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  nl: { mentionMatching: 'Overeenkomende personen', mentionFollowing: 'Volgend', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  pt: { mentionMatching: 'Pessoas correspondentes', mentionFollowing: 'Seguindo', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  ru: { mentionMatching: 'Подходящие пользователи', mentionFollowing: 'Читаю', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+  zh: { mentionMatching: '匹配的用户', mentionFollowing: '正在关注', mentionKeyboardHint: '↑↓ · Tab / Enter' },
+}
+
+export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en | keyof typeof storyMessages.en | keyof typeof muteMessages.en | keyof typeof searchMessages.en | keyof typeof mentionMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
@@ -626,6 +654,8 @@ export function t(language: PostillaLanguage, key: TranslationKey): string {
   const serviceMessages = relayPreferenceMessages[language] as Record<string, string>
   const storyLocaleMessages = storyMessages[language]
   const muteLocaleMessages = muteMessages[language]
+  const searchLocaleMessages = searchMessages[language]
+  const mentionLocaleMessages = mentionMessages[language]
   const typographyMessages = textSizeMessages[language] as Record<string, string>
-  return muteLocaleMessages[key] ?? storyLocaleMessages[key] ?? typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? storyMessages.en[key] ?? muteMessages.en[key] ?? key
+  return mentionLocaleMessages[key] ?? searchLocaleMessages[key] ?? muteLocaleMessages[key] ?? storyLocaleMessages[key] ?? typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? storyMessages.en[key] ?? muteMessages.en[key] ?? searchMessages.en[key] ?? mentionMessages.en[key] ?? key
 }

@@ -23,13 +23,14 @@ describe('Postilla Stories Nostr protocol', () => {
     expect(isStoryEvent({ kind: 1, tags: [] } as unknown as Event)).toBe(false)
   })
   it('parses imeta, overlays, hashtags, expiry, keep and linked event metadata', () => {
+    const storyCreatedAt = Math.floor(Date.now() / 1000)
     const event = makeEvent(KIND_STORY, [
       ['imeta', `url ${media}`, 'm image/jpeg', 'x ' + 'a'.repeat(64), 'dim 1080x1920', 'alt A studio painting'],
       ['story-text', JSON.stringify({ t: 'Atelier #Genova', x: 0.25, y: 0.7, s: 1.4, r: 0.2, c: 'f08a32', f: 'serif', b: 'veil' })],
       ['q', 'b'.repeat(64), 'wss://relay.damus.io', 'c'.repeat(64)],
       ['title', 'Evening studio'], ['expiration', String(1_700_007_200)], ['story-keep', 'true'], ['t', 'art'],
-    ], 'A new canvas #Painting', Math.floor(Date.now() / 1000))
-    const parsed = parseStoryEvent(event, event.created_at + 10)
+    ], 'A new canvas #Painting', storyCreatedAt)
+    const parsed = parseStoryEvent(event, storyCreatedAt + 10)
     expect(parsed).not.toBeNull()
     expect(parsed?.media).toMatchObject({ mimeType: 'image/jpeg', dim: '1080x1920', alt: 'A studio painting' })
     expect(parsed?.title).toBe('Evening studio')
@@ -37,7 +38,7 @@ describe('Postilla Stories Nostr protocol', () => {
     expect(parsed?.hashtags.sort()).toEqual(['art', 'genova', 'painting'])
     expect(parsed?.overlays[0]).toMatchObject({ text: 'Atelier #Genova', font: 'serif', background: 'veil', color: '#f08a32' })
     expect(parsed?.link?.eventId).toBe('b'.repeat(64))
-    expect(parsed?.expiresAt).toBe(1_700_007_200)
+    expect(parsed?.expiresAt).toBe(storyCreatedAt + 7200)
   })
   it('rejects close-friends claims, unsafe media hosts and non-media legacy mismatches', () => {
     expect(parseStoryEvent(makeEvent(KIND_STORY, [['imeta', `url ${media}`], ['audience', 'close-friends']]))).toBeNull()

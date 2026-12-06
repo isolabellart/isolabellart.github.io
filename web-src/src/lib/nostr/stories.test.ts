@@ -29,7 +29,7 @@ describe('Postilla Stories Nostr protocol', () => {
       ['q', 'b'.repeat(64), 'wss://relay.damus.io', 'c'.repeat(64)],
       ['title', 'Evening studio'], ['expiration', String(1_700_007_200)], ['story-keep', 'true'], ['t', 'art'],
     ], 'A new canvas #Painting', Math.floor(Date.now() / 1000))
-    const parsed = parseStoryEvent(event, 1_700_000_010)
+    const parsed = parseStoryEvent(event, event.created_at + 10)
     expect(parsed).not.toBeNull()
     expect(parsed?.media).toMatchObject({ mimeType: 'image/jpeg', dim: '1080x1920', alt: 'A studio painting' })
     expect(parsed?.title).toBe('Evening studio')

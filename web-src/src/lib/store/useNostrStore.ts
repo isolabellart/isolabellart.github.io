@@ -329,8 +329,9 @@ export const useNostrStore = create<NostrState>((set, get) => ({
   },
 
   isEventMuted: (event) => {
-    const { mutedPubkeys, mutedHashtags } = useSettingsStore.getState()
+    const { mutedPubkeys, mutedHashtags, mutedWords } = useSettingsStore.getState()
     if (mutedPubkeys.includes(event.pubkey.toLowerCase())) return true
+    if (containsMutedWord(event.content || '', mutedWords)) return true
     if (mutedHashtags.length > 0) {
       const tags = extractEventHashtags(event)
       if (tags.some((t) => mutedHashtags.includes(t))) return true

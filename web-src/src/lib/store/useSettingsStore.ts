@@ -7,6 +7,7 @@ import {
   type RelayEntry,
 } from '../constants'
 import { sanitizeBlossomUrl, sanitizeRelayUrl } from '../sanitize'
+import { normalizeMutedWord } from '../nostr/mutes'
 
 const STORAGE_KEY = 'postilla_web_settings_v1'
 
@@ -34,6 +35,7 @@ export interface SettingsState {
   reactionPowBits: number
   mutedPubkeys: string[]
   mutedHashtags: string[]
+  mutedWords: string[]
   dmAutoLoadMedia: boolean
   clientTagEnabled: boolean
   spamFilterEnabled: boolean
@@ -70,6 +72,8 @@ export interface SettingsState {
   unmutePubkey: (pubkey: string) => void
   muteHashtag: (tag: string) => void
   unmuteHashtag: (tag: string) => void
+  addMutedWord: (word: string) => void
+  removeMutedWord: (word: string) => void
 
   setDmAutoLoadMedia: (enabled: boolean) => void
   setClientTagEnabled: (enabled: boolean) => void
@@ -97,6 +101,7 @@ interface PersistedSettings {
   reactionPowBits: number
   mutedPubkeys: string[]
   mutedHashtags: string[]
+  mutedWords: string[]
   dmAutoLoadMedia: boolean
   clientTagEnabled: boolean
   spamFilterEnabled: boolean
@@ -121,6 +126,7 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
     reactionPowBits: DEFAULT_REACTION_POW_BITS,
     mutedPubkeys: [],
     mutedHashtags: [],
+    mutedWords: [],
     dmAutoLoadMedia: false,
     clientTagEnabled: true,
     spamFilterEnabled: true,
@@ -162,6 +168,9 @@ function loadInitial(): PersistedSettings & { nwcUri: string } {
       language: POSTILLA_LANGUAGES.includes(parsed.language as PostillaLanguage) ? parsed.language as PostillaLanguage : defaults.language,
       textSize: parsed.textSize === 'small' || parsed.textSize === 'normal' || parsed.textSize === 'large' ? parsed.textSize : defaults.textSize,
       encryptedNwc: typeof parsed.encryptedNwc === 'string' ? parsed.encryptedNwc : null,
+      mutedWords: Array.isArray(parsed.mutedWords)
+        ? [...new Set(parsed.mutedWords.filter((value): value is string => typeof value === 'string').map((value) => normalizeMutedWord(value)).filter((value): value is string => Boolean(value)))].slice(0, 100)
+        : [],
       storyViewReceiptsEnabled: parsed.storyViewReceiptsEnabled === true,
       nwcUri: '',
     }
@@ -191,6 +200,7 @@ function persist(state: SettingsState) {
     reactionPowBits: state.reactionPowBits,
     mutedPubkeys: state.mutedPubkeys,
     mutedHashtags: state.mutedHashtags,
+    mutedWords: state.mutedWords,
     dmAutoLoadMedia: state.dmAutoLoadMedia,
     clientTagEnabled: state.clientTagEnabled,
     spamFilterEnabled: state.spamFilterEnabled,
@@ -329,6 +339,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   unmuteHashtag: (tag) => {
     const clean = tag.trim().toLowerCase().replace(/^#/, '')
     set((s) => ({ mutedHashtags: s.mutedHashtags.filter((t) => t !== clean) }))
+    persist(get())
+  },
+
+  addMutedWord: (rawWord) => {
+    const word = normalizeMutedWord(rawWord)
+    if (!word) return
+    set((state) => ({
+      mutedWords: state.mutedWords.includes(word)
+        ? state.mutedWords
+        : [...state.mutedWords, word].slice(-100),
+    }))
+    persist(get())
+  },
+  removeMutedWord: (rawWord) => {
+    const word = normalizeMutedWord(rawWord)
+    if (!word) return
+    set((state) => ({ mutedWords: state.mutedWords.filter((value) => value !== word) }))
     persist(get())
   },
 

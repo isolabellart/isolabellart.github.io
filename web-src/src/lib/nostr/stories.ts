@@ -126,6 +126,7 @@ export function isPublicStoryHost(rawHost: string): boolean {
       (a === 198 && (b === 18 || b === 19 || b === 51)) ||
       (a === 203 && b === 0 && c === 113)
     ) return false
+    return true
   }
   if (/^[0-9.]+$/.test(host)) return false
   return true

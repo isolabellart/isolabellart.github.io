@@ -33,6 +33,7 @@ export function SettingsPage() {
   const [newRelay, setNewRelay] = useState('')
   const [newBlossom, setNewBlossom] = useState('')
   const [newMuteTag, setNewMuteTag] = useState('')
+  const [newMuteWord, setNewMuteWord] = useState('')
   const [nwcInput, setNwcInput] = useState(settings.nwcUri)
   useEffect(() => { setNwcInput(settings.nwcUri) }, [settings.nwcUri])
   const [nwcStatus, setNwcStatus] = useState<string | null>(null)
@@ -398,7 +399,7 @@ export function SettingsPage() {
       <section className="p-4 space-y-3">
         <h2 className="font-semibold text-sm flex items-center gap-2">
           <VolumeX className="w-4 h-4 text-[var(--postilla-accent)]" />
-          Muted Hashtags &amp; Users
+          Muted Words, Hashtags &amp; Users
         </h2>
         <form
           onSubmit={(e) => {
@@ -422,6 +423,41 @@ export function SettingsPage() {
             Mute
           </button>
         </form>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            settings.addMutedWord(newMuteWord)
+            setNewMuteWord('')
+          }}
+          className="flex gap-2"
+        >
+          <input
+            type="text"
+            value={newMuteWord}
+            onChange={(event) => setNewMuteWord(event.target.value)}
+            placeholder={t(settings.language, 'muteWordPlaceholder')}
+            maxLength={80}
+            className="flex-1 px-3 py-2 rounded-xl bg-[var(--postilla-surface)] border border-[var(--postilla-border-strong)] text-xs focus:outline-none focus:border-[var(--postilla-accent)]"
+          />
+          <button type="submit" className="px-3.5 py-2 rounded-xl bg-[var(--postilla-inset)] text-xs font-semibold cursor-pointer">
+            {t(settings.language, 'muteWordAction')}
+          </button>
+        </form>
+        {settings.mutedWords.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {settings.mutedWords.map((word) => (
+              <button
+                key={word}
+                onClick={() => settings.removeMutedWord(word)}
+                className="px-2.5 py-1 rounded-full bg-[var(--postilla-surface)] border border-[var(--postilla-border)] text-xs text-[var(--postilla-secondary)] hover:border-red-400 cursor-pointer"
+                title={t(settings.language, 'removeMuteWord')}
+              >
+                {word} ×
+              </button>
+            ))}
+          </div>
+        )}
+
         {settings.mutedHashtags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {settings.mutedHashtags.map((tag) => (

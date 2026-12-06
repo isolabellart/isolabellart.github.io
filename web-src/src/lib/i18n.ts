@@ -560,13 +560,72 @@ const storyMessages: Record<PostillaLanguage, Record<string, string>> = {
   },
 }
 
-export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en | keyof typeof storyMessages.en
+const muteMessages: Record<PostillaLanguage, Record<string, string>> = {
+  en: {
+    muteWordPlaceholder: 'Mute a word or phrase…',
+    muteWordAction: 'Mute word',
+    removeMuteWord: 'Remove muted word',
+  },
+  de: {
+    muteWordPlaceholder: 'Wort oder Ausdruck stummschalten…',
+    muteWordAction: 'Wort stummschalten',
+    removeMuteWord: 'Stummgeschaltetes Wort entfernen',
+  },
+  es: {
+    muteWordPlaceholder: 'Silenciar una palabra o frase…',
+    muteWordAction: 'Silenciar palabra',
+    removeMuteWord: 'Quitar palabra silenciada',
+  },
+  fr: {
+    muteWordPlaceholder: 'Masquer un mot ou une expression…',
+    muteWordAction: 'Masquer le mot',
+    removeMuteWord: 'Supprimer le mot masqué',
+  },
+  it: {
+    muteWordPlaceholder: 'Silenzia una parola o una frase…',
+    muteWordAction: 'Silenzia parola',
+    removeMuteWord: 'Rimuovi parola silenziata',
+  },
+  ja: {
+    muteWordPlaceholder: '単語またはフレーズをミュート…',
+    muteWordAction: '単語をミュート',
+    removeMuteWord: 'ミュートした単語を削除',
+  },
+  ko: {
+    muteWordPlaceholder: '단어나 문구 숨기기…',
+    muteWordAction: '단어 숨기기',
+    removeMuteWord: '숨긴 단어 제거',
+  },
+  nl: {
+    muteWordPlaceholder: 'Een woord of zin dempen…',
+    muteWordAction: 'Woord dempen',
+    removeMuteWord: 'Gedempt woord verwijderen',
+  },
+  pt: {
+    muteWordPlaceholder: 'Silenciar uma palavra ou frase…',
+    muteWordAction: 'Silenciar palavra',
+    removeMuteWord: 'Remover palavra silenciada',
+  },
+  ru: {
+    muteWordPlaceholder: 'Скрыть слово или фразу…',
+    muteWordAction: 'Скрыть слово',
+    removeMuteWord: 'Удалить скрытое слово',
+  },
+  zh: {
+    muteWordPlaceholder: '屏蔽一个词或短语…',
+    muteWordAction: '屏蔽词语',
+    removeMuteWord: '移除屏蔽词语',
+  },
+}
+
+export type TranslationKey = keyof typeof messages.en | keyof typeof textSizeMessages.en | keyof typeof groupMessages.en | keyof typeof screenMessages.en | keyof typeof authMessages.en | keyof typeof relayPreferenceMessages.en | keyof typeof storyMessages.en | keyof typeof muteMessages.en
 
 export function t(language: PostillaLanguage, key: TranslationKey): string {
   const localeMessages = messages[language] as Record<string, string>
   const englishMessages = messages.en as Record<string, string>
   const serviceMessages = relayPreferenceMessages[language] as Record<string, string>
   const storyLocaleMessages = storyMessages[language]
+  const muteLocaleMessages = muteMessages[language]
   const typographyMessages = textSizeMessages[language] as Record<string, string>
-  return storyLocaleMessages[key] ?? typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? storyMessages.en[key] ?? key
+  return muteLocaleMessages[key] ?? storyLocaleMessages[key] ?? typographyMessages[key] ?? serviceMessages[key] ?? localeMessages[key] ?? groupMessages[language][key] ?? screenMessages[language][key] ?? authMessages[language][key] ?? englishMessages[key] ?? groupMessages.en[key] ?? screenMessages.en[key] ?? authMessages.en[key] ?? (relayPreferenceMessages.en as Record<string, string>)[key] ?? storyMessages.en[key] ?? muteMessages.en[key] ?? key
 }

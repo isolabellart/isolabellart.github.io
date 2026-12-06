@@ -33,6 +33,7 @@ export interface AuthState {
   hasEncryptedVault: boolean
   pendingMnemonicBackup: string | null
   authModalOpen: boolean
+  authRestoreError: string | null
 
   openAuthModal: () => void
   closeAuthModal: () => void
@@ -84,9 +85,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hasEncryptedVault: hasVault(),
   pendingMnemonicBackup: null,
   authModalOpen: false,
+  authRestoreError: null,
 
-  openAuthModal: () => set({ authModalOpen: true }),
-  closeAuthModal: () => set({ authModalOpen: false }),
+  openAuthModal: () => set({ authModalOpen: true, authRestoreError: null }),
+  closeAuthModal: () => set({ authModalOpen: false, authRestoreError: null }),
 
   restoreSession: () => {
     if (get().signer) return Promise.resolve()
@@ -132,10 +134,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
           // Also upgrades older encrypted preview records to the reconnectable v2 shape.
           await saveDeviceSecret('nostr-bunker-session', JSON.stringify(signer.exportReconnectData()))
-          set({ signer, pubkey: signer.pubkey, method: 'bunker', authModalOpen: false })
-        } catch {
+          set({
+            signer,
+            pubkey: signer.pubkey,
+            method: 'bunker',
+            authModalOpen: false,
+            authRestoreError: null,
+          })
+        } catch (error) {
           // Keep the encrypted credential so the user can retry or choose another signer.
-          set({ authModalOpen: true })
+          set({
+            authModalOpen: true,
+            authRestoreError: error instanceof Error
+              ? error.message
+              : 'Unable to restore the saved NIP-46 connection.',
+          })
         }
       }
     }
@@ -179,6 +192,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       method: 'bunker',
       pendingMnemonicBackup: null,
       authModalOpen: false,
+      authRestoreError: null,
     })
   },
 
@@ -199,6 +213,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       method: 'bunker',
       pendingMnemonicBackup: null,
       authModalOpen: false,
+      authRestoreError: null,
     })
   },
 

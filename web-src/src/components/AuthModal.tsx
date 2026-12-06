@@ -25,6 +25,7 @@ export function AuthModal() {
   const open = useAuthStore((s) => s.authModalOpen)
   const close = useAuthStore((s) => s.closeAuthModal)
   const hasVault = useAuthStore((s) => s.hasEncryptedVault)
+  const authRestoreError = useAuthStore((s) => s.authRestoreError)
   const pendingMnemonic = useAuthStore((s) => s.pendingMnemonicBackup)
   const loginWithNip07 = useAuthStore((s) => s.loginWithNip07)
   const loginWithBunkerUri = useAuthStore((s) => s.loginWithBunkerUri)
@@ -102,16 +103,8 @@ export function AuthModal() {
         session.cancel()
         return
       }
-      await session.prepare(ctrl.signal)
-      if (ctrl.signal.aborted) {
-        session.cancel()
-        return
-      }
-      // Start listening before displaying the QR, so Amber cannot answer before
-      // the browser has opened its NIP-46 subscriptions.
-      const connection = session.waitForConnection(ctrl.signal)
       setQrImg(img)
-      const signer = await connection
+      const signer = await session.waitForConnection(ctrl.signal)
       await attachBunkerSigner(signer)
     } catch (err) {
       session.cancel()
@@ -323,10 +316,10 @@ export function AuthModal() {
           ))}
         </div>
 
-        {error && (
+        {(error || authRestoreError) && (
           <div className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
+            <span>{error || authRestoreError}</span>
           </div>
         )}
 

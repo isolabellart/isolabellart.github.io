@@ -118,12 +118,44 @@ describe('NIP-46 session lifecycle', () => {
       { pool: expect.any(Object) },
     )
     expect(mocks.fromURI).not.toHaveBeenCalled()
+    expect(bunker.connect).not.toHaveBeenCalled()
     expect(bunker.switchRelays).toHaveBeenCalledOnce()
     expect(signer.pubkey).toBe(userPubkey)
     signer.destroy()
   })
 
-  it('passes cancellation to nostr-tools and does not close a transferred QR session', async () => {
+
+  it('repeats connect when restoring an Amber bunker:// session', async () => {
+    const bunker = fakeBunker()
+    mocks.fromBunker.mockReturnValue(bunker)
+    const reconnectData = {
+      version: 2 as const,
+      mode: 'bunker' as const,
+      clientSecret: '34'.repeat(32),
+      bunkerPubkey: remotePubkey,
+      relays: ['wss://relay.example'],
+      userPubkey,
+    }
+
+    const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
+
+    expect(mocks.fromBunker).toHaveBeenCalledWith(
+      expect.any(Uint8Array),
+      { pubkey: remotePubkey, relays: ['wss://relay.example'], secret: null },
+      { pool: expect.any(Object) },
+    )
+    expect(bunker.connect).toHaveBeenCalledOnce()
+    expect(bunker.getPublicKey).toHaveBeenCalledOnce()
+    expect(bunker.switchRelays).toHaveBeenCalledOnce()
+    expect(signer.exportReconnectData()).toMatchObject({
+      version: 2,
+      mode: 'bunker',
+      userPubkey,
+    })
+    signer.destroy()
+  })
+
+  it('uses the same Nostr Connect QR handshake as Firewisp', async () => {
     const bunker = fakeBunker()
     mocks.fromURI.mockResolvedValue(bunker)
     vi.stubGlobal('window', {
@@ -132,22 +164,32 @@ describe('NIP-46 session lifecycle', () => {
 
     const controller = new AbortController()
     const session = Nip46BunkerSigner.createQrSession()
-    const relay = { resubscribeBackoff: [] as number[] }
-    mocks.poolEnsureRelay.mockResolvedValue(relay)
-    await session.prepare(controller.signal)
+    const options = mocks.createNostrConnectURI.mock.calls[0][0] as {
+      relays: string[]
+      secret: string
+      name: string
+      url: string
+      image: string
+    }
 
-    expect(mocks.poolOptions).toHaveBeenCalledWith({ enableReconnect: true })
-    expect(mocks.poolEnsureRelay).toHaveBeenCalledTimes(5)
-    expect(relay.resubscribeBackoff).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 30_000])
+    expect(options.secret).toMatch(/^[a-f0-9]{32}$/)
+    expect(options.relays).toEqual([
+      'wss://relay.primal.net',
+      'wss://relay.nsec.app',
+      'wss://relay.damus.io',
+    ])
+    expect(options.name).toBe('Postilla Web')
+    expect(options.url).toContain('/web-preview/')
 
     const signer = await session.waitForConnection(controller.signal)
     const clientSecret = mocks.fromURI.mock.calls[0][0] as Uint8Array
 
+    expect(mocks.poolOptions).toHaveBeenCalledWith(undefined)
+    expect(mocks.poolEnsureRelay).not.toHaveBeenCalled()
     expect(mocks.fromURI).toHaveBeenCalledWith(
       clientSecret,
       session.uri,
       { pool: expect.any(Object) },
-      controller.signal,
     )
     expect(clientSecret.some((byte) => byte !== 0)).toBe(true)
 
@@ -166,64 +208,4 @@ describe('NIP-46 session lifecycle', () => {
     expect(clientSecret.every((byte) => byte === 0)).toBe(true)
   })
 
-  it('reopens a QR NIP-46 subscription after all relays close', async () => {
-    vi.useFakeTimers()
-    const oncloseCallbacks: Array<(reasons: Array<{ url: string; reason: string }>) => void> = []
-    mocks.poolSubscribe.mockImplementation((_relays: string[], _filter: unknown, params: {
-      onclose?: (reasons: Array<{ url: string; reason: string }>) => void
-    }) => {
-      if (params.onclose) oncloseCallbacks.push(params.onclose)
-      return {
-        close: vi.fn((reason?: string) =>
-          params.onclose?.([{ url: 'wss://relay.example', reason: reason ?? 'closed by caller' }]),
-        ),
-      }
-    })
-    vi.stubGlobal('window', {
-      location: { href: 'https://postilla.isolabellart.it.com/web-preview/' },
-    })
-
-    const session = Nip46BunkerSigner.createQrSession()
-    const pool = mocks.poolInstance as {
-      subscribe: (
-        relays: string[],
-        filter: unknown,
-        params: { onclose: (reasons: Array<{ url: string; reason: string }>) => void },
-      ) => { close: (reason?: string) => void }
-    }
-    const onclose = vi.fn()
-    const subscription = pool.subscribe(
-      ['wss://relay.example'],
-      { kinds: [24133] },
-      { onclose },
-    )
-
-    expect(mocks.poolSubscribe).toHaveBeenCalledTimes(1)
-    oncloseCallbacks[0]([{ url: 'wss://relay.example', reason: 'socket closed' }])
-    await vi.advanceTimersByTimeAsync(999)
-    expect(mocks.poolSubscribe).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(mocks.poolSubscribe).toHaveBeenCalledTimes(2)
-
-    oncloseCallbacks[1]([{ url: 'wss://relay.example', reason: 'socket closed again' }])
-    subscription.close()
-    expect(onclose).toHaveBeenCalledOnce()
-    session.cancel()
-    await vi.advanceTimersByTimeAsync(60_000)
-    expect(mocks.poolSubscribe).toHaveBeenCalledTimes(2)
-  })
-
-  it('refuses to start pairing when no relay can be reached', async () => {
-    mocks.poolEnsureRelay.mockRejectedValue(new Error('offline'))
-    vi.stubGlobal('window', {
-      location: { href: 'https://postilla.isolabellart.it.com/web-preview/' },
-    })
-    const session = Nip46BunkerSigner.createQrSession()
-
-    await expect(session.prepare()).rejects.toThrow(
-      'Could not connect to any Nostr relay.',
-    )
-    session.cancel()
-    expect(mocks.fromURI).not.toHaveBeenCalled()
-  })
 })

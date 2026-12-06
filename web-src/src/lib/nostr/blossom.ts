@@ -67,6 +67,76 @@ export function buildCandidateServers(userServers: string[]): string[] {
   return out
 }
 
+/**
+ * Re-encodes supported static raster images in the browser so camera EXIF/GPS
+ * metadata is not sent to Blossom. Animated WebP and unsupported formats are
+ * left untouched; decode failures fall back to the original file.
+ */
+export async function stripImageExifClientSide(
+  file: File | Blob,
+  mimeType: string,
+): Promise<{ blob: Blob; mimeType: string }> {
+  const cleanMime = mimeType.toLowerCase().split(';')[0].trim()
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(cleanMime)) {
+    return { blob: file, mimeType }
+  }
+  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') {
+    return { blob: file, mimeType }
+  }
+
+  if (cleanMime === 'image/webp') {
+    try {
+      const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer())
+      const riff = header.length >= 16 &&
+        header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
+        header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50
+      if (riff) {
+        for (let i = 12; i + 4 <= header.length; i++) {
+          if (header[i] === 0x41 && header[i + 1] === 0x4e && header[i + 2] === 0x49 && header[i + 3] === 0x4d) {
+            return { blob: file, mimeType }
+          }
+        }
+      }
+    } catch {
+      return { blob: file, mimeType }
+    }
+  }
+
+  let bitmap: ImageBitmap | null = null
+  try {
+    bitmap = await createImageBitmap(file)
+    if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 40_000_000) {
+      return { blob: file, mimeType }
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')
+    if (!context) return { blob: file, mimeType }
+    context.drawImage(bitmap, 0, 0)
+
+    const outputMime = cleanMime === 'image/jpg' ? 'image/jpeg' : cleanMime
+    const qualities: Array<number | undefined> =
+      outputMime === 'image/jpeg' || outputMime === 'image/webp'
+        ? [0.92, 0.84, 0.72]
+        : [undefined]
+
+    for (const quality of qualities) {
+      const stripped = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((result) => resolve(result), outputMime, quality)
+      })
+      if (stripped && stripped.size > 0 && stripped.size <= MAX_BLOSSOM_UPLOAD_BYTES) {
+        return { blob: stripped, mimeType: outputMime }
+      }
+    }
+  } catch {
+    // Preserve user media when browser decoding or canvas export is unavailable.
+  } finally {
+    bitmap?.close()
+  }
+  return { blob: file, mimeType }
+}
+
 export async function uploadToBlossom(
   file: File | Blob,
   mimeType: string,
@@ -79,10 +149,16 @@ export async function uploadToBlossom(
     throw new Error('File exceeds the 10 MB upload limit')
   }
 
-  const buffer = await file.arrayBuffer()
+  const prepared = await stripImageExifClientSide(file, mimeType)
+  const uploadBlob = prepared.blob
+  const uploadMimeType = prepared.mimeType
+  if (uploadBlob.size > MAX_BLOSSOM_UPLOAD_BYTES) {
+    throw new Error('File exceeds the 10 MB upload limit after image privacy processing')
+  }
+  const buffer = await uploadBlob.arrayBuffer()
   const hash = await sha256Hex(buffer)
   const candidates = buildCandidateServers(userServers)
-  const isMediaEndpointEligible = mimeType.startsWith('image/') || mimeType.startsWith('video/')
+  const isMediaEndpointEligible = uploadMimeType.startsWith('image/') || uploadMimeType.startsWith('video/')
 
   let lastError: Error = new Error('No Blossom servers available')
 
@@ -104,7 +180,7 @@ export async function uploadToBlossom(
           method: 'PUT',
           headers: {
             Authorization: auth,
-            'Content-Type': mimeType || 'application/octet-stream',
+            'Content-Type': uploadMimeType || 'application/octet-stream',
           },
           body: buffer,
         })
@@ -138,7 +214,7 @@ export async function uploadToBlossom(
           url: safeUrl,
           sha256: returnedHash || hash,
           size: typeof data.size === 'number' ? data.size : file.size,
-          type: data.type || mimeType || 'application/octet-stream',
+          type: data.type || uploadMimeType || 'application/octet-stream',
           server,
         }
       } catch (err) {

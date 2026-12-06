@@ -230,6 +230,158 @@ function makeReconnectData(
   }
 }
 
+/**
+ * Nostr Connect pairing is a live handshake: the QR must not be shown until
+ * relay connections are ready, and a dropped subscription must be reopened.
+ * SimplePool's optional reconnect helps with socket recovery; this wrapper is
+ * the fallback when the pool reports that the subscription itself was closed.
+ */
+function installQrSubscriptionRecovery(
+  pool: SimplePool,
+  relays: string[],
+  isCancelled: () => boolean,
+  pendingRetries: Set<ReturnType<typeof setTimeout>>,
+): void {
+  const reconnectBackoff = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000]
+  const originalEnsureRelay = pool.ensureRelay.bind(pool)
+  pool.ensureRelay = async (url, params) => {
+    const relay = await originalEnsureRelay(url, params)
+    relay.resubscribeBackoff = [...reconnectBackoff]
+    return relay
+  }
+
+  const originalSubscribe = pool.subscribe.bind(pool)
+  pool.subscribe = (relayUrls, filter, params) => {
+    let activeSubscription: ReturnType<typeof originalSubscribe> | undefined
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let retryDelay = reconnectBackoff[0]
+    let stopped = false
+    let notified = false
+    let lastCloseReasons: Array<{ url: string; reason: string }> = []
+
+    const clearRetry = () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer)
+        pendingRetries.delete(retryTimer)
+        retryTimer = undefined
+      }
+    }
+
+    const cleanup = () => {
+      params.abort?.removeEventListener('abort', onAbort)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+      }
+    }
+
+    const notifyClosed = (reasons: Array<{ url: string; reason: string }>) => {
+      if (notified) return
+      notified = true
+      stopped = true
+      clearRetry()
+      cleanup()
+      params.onclose?.(reasons)
+    }
+
+    const onAbort = () => {
+      if (stopped) return
+      stopped = true
+      clearRetry()
+      cleanup()
+      const current = activeSubscription
+      activeSubscription = undefined
+      if (current) {
+        void current.close('NIP-46 pairing cancelled')
+      } else {
+        notifyClosed(lastCloseReasons)
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (
+        stopped ||
+        isCancelled() ||
+        typeof document === 'undefined' ||
+        document.visibilityState !== 'visible'
+      ) return
+
+      // Android browsers may throttle retry timers while another app is open.
+      // Retry immediately when the user returns to Postilla.
+      if (!activeSubscription) {
+        clearRetry()
+        openSubscription()
+      }
+
+      // Also prompt the pool to re-establish existing relay connections.
+      void Promise.allSettled(
+        relays.map((url) => pool.ensureRelay(url, { connectionTimeout: 4_000 })),
+      )
+    }
+
+    function openSubscription() {
+      if (stopped || isCancelled()) return
+      if (params.abort?.aborted) {
+        notifyClosed(lastCloseReasons)
+        return
+      }
+
+      let closedDuringOpen = false
+      const nextSubscription = originalSubscribe(relayUrls, filter, {
+        ...params,
+        onevent: params.onevent
+          ? function (this: unknown, event) {
+              retryDelay = reconnectBackoff[0]
+              params.onevent?.call(this, event)
+            }
+          : undefined,
+        onclose: (reasons) => {
+          closedDuringOpen = true
+          activeSubscription = undefined
+          if (stopped || isCancelled() || params.abort?.aborted) {
+            notifyClosed(reasons)
+            return
+          }
+
+          lastCloseReasons = reasons
+          const delay = retryDelay
+          retryDelay = Math.min(retryDelay * 2, reconnectBackoff[reconnectBackoff.length - 1])
+          retryTimer = setTimeout(() => {
+            if (retryTimer) pendingRetries.delete(retryTimer)
+            retryTimer = undefined
+            openSubscription()
+          }, delay)
+          pendingRetries.add(retryTimer)
+        },
+      })
+
+      // A mock or an unusually fast close may fire onclose before subscribe()
+      // returns. Do not retain a closer that is already known to be closed.
+      if (!closedDuringOpen && !stopped) activeSubscription = nextSubscription
+    }
+
+    params.abort?.addEventListener('abort', onAbort, { once: true })
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
+    openSubscription()
+
+    return {
+      close: (reason?: string) => {
+        if (stopped) return
+        stopped = true
+        clearRetry()
+        cleanup()
+        const current = activeSubscription
+        activeSubscription = undefined
+        if (current) {
+          return current.close(reason)
+        }
+        notifyClosed(lastCloseReasons)
+      },
+    }
+  }
+}
+
 export class Nip46BunkerSigner implements FireWispSigner {
   readonly method: AuthMethod = 'bunker'
   readonly pubkey: string
@@ -310,28 +462,79 @@ export class Nip46BunkerSigner implements FireWispSigner {
       url: appUrl,
       image: new URL('postilla-mark.svg', appUrl).toString(),
     })
-    const pool = new SimplePool()
+    const pool = new SimplePool({ enableReconnect: true })
     let cancelled = false
     let transferred = false
+    let prepared = false
+    let waitStarted = false
+    let clientKeyWiped = false
+    const pendingRetries = new Set<ReturnType<typeof setTimeout>>()
+    installQrSubscriptionRecovery(pool, relays, () => cancelled, pendingRetries)
+
+    const wipeClientKey = () => {
+      if (transferred || clientKeyWiped) return
+      clientSk.fill(0)
+      clientKeyWiped = true
+    }
 
     const cancel = () => {
       // Once returned, the connected signer owns this key and pool. Closing the
       // login modal must not wipe or close an active NIP-46 session.
       if (cancelled || transferred) return
       cancelled = true
+      for (const timer of pendingRetries) clearTimeout(timer)
+      pendingRetries.clear()
       try { pool.close(relays) } catch { /* ignore cleanup errors */ }
+      if (!waitStarted) wipeClientKey()
     }
 
-    const waitForConnection = async (signal?: AbortSignal): Promise<Nip46BunkerSigner> => {
-      if (signal?.aborted) {
+    const prepare = async (signal?: AbortSignal): Promise<void> => {
+      if (prepared) return
+      if (cancelled || signal?.aborted) {
         cancel()
         throw new DOMException('Cancelled', 'AbortError')
       }
+
       signal?.addEventListener('abort', cancel, { once: true })
+      try {
+        const results = await Promise.allSettled(
+          relays.map((relay) =>
+            pool.ensureRelay(relay, { connectionTimeout: 4_000, abort: signal }),
+          ),
+        )
+
+        if (cancelled || signal?.aborted) {
+          throw new DOMException('Cancelled', 'AbortError')
+        }
+
+        const connectedRelays = results.filter((result) => result.status === 'fulfilled').length
+        if (connectedRelays === 0) {
+          throw new Error('Could not connect to any Nostr relay. Check your connection and try again.')
+        }
+
+        prepared = true
+      } finally {
+        signal?.removeEventListener('abort', cancel)
+      }
+    }
+
+    const waitForConnection = async (signal?: AbortSignal): Promise<Nip46BunkerSigner> => {
+      if (signal?.aborted || cancelled) {
+        cancel()
+        throw new DOMException('Cancelled', 'AbortError')
+      }
 
       try {
-        // Pass the AbortSignal to nostr-tools itself. Closing the wrapper pool
-        // without this signal makes fromURI reject as if every relay failed.
+        if (!prepared) await prepare(signal)
+        if (cancelled || signal?.aborted) {
+          throw new DOMException('Cancelled', 'AbortError')
+        }
+
+        waitStarted = true
+        signal?.addEventListener('abort', cancel, { once: true })
+
+        // The QR is shown only after relay sockets are ready. Keep the NIP-46
+        // subscription alive across background suspension and retry if closed.
         const bunker = await BunkerSigner.fromURI(clientSk, uri, { pool }, signal ?? 300_000)
         if (cancelled || signal?.aborted) {
           await bunker.close().catch(() => {})
@@ -349,7 +552,7 @@ export class Nip46BunkerSigner implements FireWispSigner {
         return new Nip46BunkerSigner(pubkey, bunker, clientSk, pool, reconnectData)
       } catch (error) {
         if (!transferred) {
-          clientSk.fill(0)
+          wipeClientKey()
           try { pool.destroy() } catch { /* ignore cleanup errors */ }
         }
         if (cancelled || signal?.aborted) {
@@ -361,7 +564,7 @@ export class Nip46BunkerSigner implements FireWispSigner {
       }
     }
 
-    return { uri, waitForConnection, cancel }
+    return { uri, prepare, waitForConnection, cancel }
   }
 
   static async restoreFromReconnectData(data: Nip46ReconnectData): Promise<Nip46BunkerSigner> {

@@ -102,8 +102,16 @@ export function AuthModal() {
         session.cancel()
         return
       }
+      await session.prepare(ctrl.signal)
+      if (ctrl.signal.aborted) {
+        session.cancel()
+        return
+      }
+      // Start listening before displaying the QR, so Amber cannot answer before
+      // the browser has opened its NIP-46 subscriptions.
+      const connection = session.waitForConnection(ctrl.signal)
       setQrImg(img)
-      const signer = await session.waitForConnection(ctrl.signal)
+      const signer = await connection
       await attachBunkerSigner(signer)
     } catch (err) {
       session.cancel()

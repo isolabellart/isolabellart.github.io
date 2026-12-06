@@ -438,6 +438,7 @@ export class Nip46BunkerSigner implements FireWispSigner {
 
   static createQrSession(): {
     uri: string
+    prepare: (signal?: AbortSignal) => Promise<void>
     waitForConnection: (signal?: AbortSignal) => Promise<Nip46BunkerSigner>
     cancel: () => void
   } {

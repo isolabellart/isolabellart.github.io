@@ -184,7 +184,7 @@ export function NoteCard({ event, repostedByPubkey }: NoteCardProps) {
           </div>
 
           {/* Body segments */}
-          <div className="mt-1.5 text-[15px] leading-relaxed text-[var(--postilla-text)] whitespace-pre-wrap break-words>
+          <div className="mt-1.5 text-[15px] leading-relaxed text-[var(--postilla-text)] whitespace-pre-wrap break-words">
             {parsed.segments.map((seg, i) => {
               if (seg.type === 'text') return <span key={i}>{seg.text}</span>
               if (seg.type === 'link') {

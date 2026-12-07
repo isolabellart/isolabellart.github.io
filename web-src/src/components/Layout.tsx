@@ -40,7 +40,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const dms = useNostrStore((s) => s.dms)
   const groupRooms = useGroupStore((s) => s.rooms)
-  const profile = useNostrStore((s) => (pubkey ? s.profiles[pubkey] : undefined))
   const subscribeFeed = useNostrStore((s) => s.subscribeFeed)
   const activeFeedTab = useNostrStore((s) => s.activeFeedTab)
   const setActiveFeedTab = useNostrStore((s) => s.setActiveFeedTab)

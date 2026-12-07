@@ -155,6 +155,19 @@ describe('NIP-46 session lifecycle', () => {
     signer.destroy()
   })
 
+  it('keeps an approved Bunker session when optional relay switching fails', async () => {
+    const bunker = fakeBunker()
+    bunker.switchRelays.mockRejectedValueOnce(new Error('temporary relay timeout'))
+    mocks.fromBunker.mockReturnValue(bunker)
+    const reconnectData = { version: 2 as const, mode: 'bunker' as const, clientSecret: '34'.repeat(32), bunkerPubkey: remotePubkey, relays: ['wss://relay.example'], userPubkey }
+    const signer = await Nip46BunkerSigner.restoreFromReconnectData(reconnectData)
+    expect(bunker.connect).toHaveBeenCalledOnce()
+    expect(bunker.getPublicKey).toHaveBeenCalledOnce()
+    expect(signer.pubkey).toBe(userPubkey)
+    expect(signer.exportReconnectData()).toMatchObject({ mode: 'bunker', relays: ['wss://relay.example'] })
+    signer.destroy()
+  })
+
   it('uses the same Nostr Connect QR handshake as Firewisp', async () => {
     const bunker = fakeBunker()
     mocks.fromURI.mockResolvedValue(bunker)

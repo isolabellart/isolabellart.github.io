@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   FileText,
@@ -14,7 +14,6 @@ import {
   Cpu,
   Radio,
   MoreHorizontal,
-  TrendingUp,
   ShoppingBag,
   Video,
   Users,
@@ -32,7 +31,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { t } from '../lib/i18n'
 import { useGroupStore } from '../lib/store/useGroupStore'
-import { evaluateNoteSpam, isTopLevelNote } from '../lib/nostr/spamFilter'
+import { TrendingSidebar } from './TrendingSidebar'
 
 export function Layout({ children }: { children: ReactNode }) {
   const pubkey = useAuthStore((s) => s.pubkey)
@@ -41,12 +40,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const dms = useNostrStore((s) => s.dms)
   const groupRooms = useGroupStore((s) => s.rooms)
-  const trendingFeedIds = useNostrStore((s) => s.trendingFeedIds)
-  const events = useNostrStore((s) => s.events)
-  const profiles = useNostrStore((s) => s.profiles)
-  const deletedEventIds = useNostrStore((s) => s.deletedEventIds)
-  const follows = useNostrStore((s) => s.follows)
-  const isEventMuted = useNostrStore((s) => s.isEventMuted)
+  const profile = useNostrStore((s) => (pubkey ? s.profiles[pubkey] : undefined))
   const subscribeFeed = useNostrStore((s) => s.subscribeFeed)
   const activeFeedTab = useNostrStore((s) => s.activeFeedTab)
   const setActiveFeedTab = useNostrStore((s) => s.setActiveFeedTab)
@@ -98,28 +92,6 @@ export function Layout({ children }: { children: ReactNode }) {
     if (location.pathname === '/' && activeFeedTab === 'trending') return
     return subscribeFeed('trending')
   }, [location.pathname, activeFeedTab, subscribeFeed])
-
-  const trendingPosts = useMemo(() => {
-    const followSet = new Set(follows.map((follow) => follow.toLowerCase()))
-    const seenContentAuthors = new Map<string, Set<string>>()
-    const authorCounts = new Map<string, number>()
-    const selected = []
-    for (const id of trendingFeedIds) {
-      const event = events[id]
-      if (!event || event.kind !== 1 || deletedEventIds[id] || isEventMuted(event) || !isTopLevelNote(event)) continue
-      const verdict = evaluateNoteSpam(event, {
-        myPubkey: pubkey,
-        follows: followSet,
-        seenContentAuthors,
-        authorCounts,
-        maxPerAuthor: 1,
-      })
-      if (verdict.isSpam) continue
-      selected.push(event)
-      if (selected.length === 4) break
-    }
-    return selected
-  }, [trendingFeedIds, events, deletedEventIds, isEventMuted, follows, pubkey])
 
   const unreadNotifications = notificationIds.filter((id) => !readNotificationIds.includes(id)).length
   const unreadDms = dms.filter((message) => message.senderPubkey !== pubkey?.toLowerCase() && !readDmIds.includes(message.id)).length
@@ -325,46 +297,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <section className="p-4 rounded-2xl bg-[var(--postilla-surface)] border border-[var(--postilla-border)] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[var(--postilla-accent)]" />
-                {t(language, 'trending')}
-              </h3>
-              <Link
-                to="/"
-                onClick={() => setActiveFeedTab('trending')}
-                className="text-xs text-[var(--postilla-accent)] hover:underline"
-              >
-                {t(language, 'openTrending')}
-              </Link>
-            </div>
-            {trendingPosts.length > 0 ? (
-              <div className="divide-y divide-[var(--postilla-border)]">
-                {trendingPosts.map((event) => {
-                  const author = profiles[event.pubkey]
-                  return (
-                    <Link
-                      key={event.id}
-                      to={`/e/${event.id}`}
-                      className="block py-2.5 first:pt-0 last:pb-0 space-y-1 hover:opacity-80"
-                    >
-                      <span className="text-xs font-semibold text-[var(--postilla-text)]">
-                        {author?.display_name || author?.name || `${event.pubkey.slice(0, 8)}…`}
-                      </span>
-                      <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed line-clamp-3 break-words">
-                        {event.content.trim().slice(0, 150)}
-                      </p>
-                    </Link>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--postilla-secondary)] leading-relaxed">
-                {t(language, 'trendingEmpty')}
-              </p>
-            )}
-          </section>
+          <TrendingSidebar language={language} />
 
           <footer className="text-[11px] text-[#6f6d66] px-1 space-y-1">
             <div>Zero analytics · Zero trackers · Zero Google Sign-In</div>

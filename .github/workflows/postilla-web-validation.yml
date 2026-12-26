@@ -5,6 +5,7 @@ on:
     branches:
       - work/postilla-web-foundation-20261203
       - work/postilla-web-firewisp-stories-20261206
+      - work/postilla-web-v25-nip29-20261226
   pull_request:
     branches:
       - main

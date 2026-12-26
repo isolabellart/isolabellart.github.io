@@ -16,7 +16,6 @@ import {
   MoreHorizontal,
   ShoppingBag,
   Video,
-  Users,
 } from 'lucide-react'
 import {
   ANDROID_APP_URL,
@@ -30,7 +29,6 @@ import { AuthModal } from './AuthModal'
 import { ThemeToggle } from './ThemeToggle'
 import { useSettingsStore } from '../lib/store/useSettingsStore'
 import { t } from '../lib/i18n'
-import { useGroupStore } from '../lib/store/useGroupStore'
 import { TrendingSidebar } from './TrendingSidebar'
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -39,7 +37,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation()
   const notificationIds = useNostrStore((s) => s.notificationIds)
   const dms = useNostrStore((s) => s.dms)
-  const groupRooms = useGroupStore((s) => s.rooms)
   const subscribeFeed = useNostrStore((s) => s.subscribeFeed)
   const activeFeedTab = useNostrStore((s) => s.activeFeedTab)
   const setActiveFeedTab = useNostrStore((s) => s.setActiveFeedTab)
@@ -94,7 +91,6 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const unreadNotifications = notificationIds.filter((id) => !readNotificationIds.includes(id)).length
   const unreadDms = dms.filter((message) => message.senderPubkey !== pubkey?.toLowerCase() && !readDmIds.includes(message.id)).length
-  const unreadGroups = Object.values(groupRooms).reduce((total, room) => total + room.unreadCount, 0)
   const method = useAuthStore((s) => s.method)
   const openAuthModal = useAuthStore((s) => s.openAuthModal)
   const logout = useAuthStore((s) => s.logout)
@@ -115,7 +111,6 @@ export function Layout({ children }: { children: ReactNode }) {
     { to: '/articles', label: t(language, 'articles'), icon: FileText, badge: 0 },
     { to: '/marketplace', label: t(language, 'marketplace'), icon: ShoppingBag, badge: 0 },
     { to: '/videos', label: t(language, 'videos'), icon: Video, badge: 0 },
-    { to: '/groups', label: t(language, 'groups'), icon: Users, badge: unreadGroups },
     { to: '/bookmarks', label: t(language, 'bookmarks'), icon: Bookmark, badge: 0 },
     { to: '/search', label: t(language, 'search'), icon: Search, badge: 0 },
     { to: '/settings', label: t(language, 'settings'), icon: Settings, badge: 0 },

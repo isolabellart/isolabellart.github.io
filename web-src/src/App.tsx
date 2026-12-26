@@ -14,8 +14,6 @@ import { SettingsPage } from './pages/SettingsPage'
 import { MarketplacePage } from './pages/MarketplacePage'
 import { VideoGalleryPage } from './pages/VideoGalleryPage'
 import { ArticlesPage } from './pages/ArticlesPage'
-import { GroupsPage } from './pages/GroupsPage'
-import { useGroupStore } from './lib/store/useGroupStore'
 import { useSettingsStore } from './lib/store/useSettingsStore'
 import { parseNwcUri } from './lib/nostr/nip57'
 import { DEVICE_NWC_MARKER, restoreRememberedNwcUri } from './lib/crypto/nwcVault'
@@ -70,8 +68,6 @@ export function App() {
   const textSize = useSettingsStore((s) => s.textSize)
   const encryptedNwc = useSettingsStore((s) => s.encryptedNwc)
   const setNwcUri = useSettingsStore((s) => s.setNwcUri)
-  const loadJoinedGroups = useGroupStore((s) => s.loadJoinedGroups)
-  const resetGroups = useGroupStore((s) => s.reset)
 
   useEffect(() => {
     document.documentElement.dataset.textSize = textSize
@@ -99,11 +95,8 @@ export function App() {
   useEffect(() => {
     if (pubkey) {
       void loadUserGraph(pubkey)
-      void loadJoinedGroups(pubkey)
-    } else {
-      resetGroups()
     }
-  }, [pubkey, loadUserGraph, loadJoinedGroups, resetGroups])
+  }, [pubkey, loadUserGraph])
 
   useEffect(() => {
     if (!pubkey) return
@@ -136,7 +129,7 @@ export function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />
             <Route path="/articles" element={<ArticlesPage />} />
-            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/groups" element={<Navigate to="/" replace />} />
             <Route path="/videos" element={<VideoGalleryPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
